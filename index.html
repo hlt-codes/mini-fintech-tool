@@ -18,10 +18,9 @@ tailwind.config = {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  /* iOS Safari tự zoom khi focus vào ô nhập có font < 16px */
+
   input, select { font-size: 16px; }
 
-  /* Bảng cổ phiếu: dưới 768px chuyển mỗi hàng thành một thẻ, không cần cuộn ngang */
   @media (max-width: 767px) {
     .stock-table, .stock-table tbody, .stock-table tfoot, .stock-table tr, .stock-table td { display: block; }
     .stock-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -40,7 +39,6 @@ tailwind.config = {
 </head>
 <body class="bg-navy-50 font-sans text-navy-900 antialiased">
 
-<!-- Sidebar (desktop) -->
 <aside class="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col bg-navy-900 text-white p-5">
   <div class="mb-8">
     <p class="text-lg font-bold">Quỹ Sinh viên</p>
@@ -49,7 +47,6 @@ tailwind.config = {
   <nav class="flex flex-col gap-1" id="sideNav"></nav>
 </aside>
 
-<!-- Bottom nav (mobile) -->
 <nav class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-navy-100 grid grid-cols-3" id="bottomNav" style="padding-bottom: env(safe-area-inset-bottom, 0px)"></nav>
 
 <main class="md:ml-60 px-4 py-6 pb-28 md:pb-10 md:px-10 max-w-5xl">
@@ -344,13 +341,13 @@ tailwind.config = {
                                          7. Tab 3: Danh mục đầu tư (+ affiliate)
                                          8. Khởi tạo (init) */
 
-  /* ---------- Cấu hình lấy giá cổ phiếu Việt Nam (API công khai của TCBS) ---------- */
-  var CORS_PROXY = 'https://api.allorigins.win/get?url=';  // Bọc URL để vượt CORS; đặt '' nếu gọi trực tiếp
-  var PRICE_URL = function (sym) {                          // Endpoint TCBS cho từng mã
-    return 'https://apipubaws.tcbs.com.vn/tcanalysis/v1/ticker/' + encodeURIComponent(sym) + '/overview';
-  };
-  var PRICE_KEYS = ['price', 'closePrice', 'matchPrice', 'lastPrice', 'close']; // Tên trường được coi là "giá hiện tại"
-  var PRICE_SCALE = 1;                                      // Nếu API trả giá theo nghìn đồng (27.5), đặt 1000
+/* ---------- Cấu hình lấy giá cổ phiếu Việt Nam (qua Cloudflare Worker riêng) ---------- */
+var CORS_PROXY = ''; // Bỏ allorigins vì Worker đã tự xử lý CORS
+var PRICE_URL = function (sym) {
+  return 'https://stock-proxy-fintech.tuanhunga1k49.workers.dev/?symbol=' + encodeURIComponent(sym);
+};
+var PRICE_KEYS = ['price']; // Trường giá trả về từ Worker (đã đổi sẵn sang đồng)
+var PRICE_SCALE = 1;
 
   /* ---------- Hằng số & tiện ích ---------- */
   var MAX_SYMBOLS = 30; // Số mã tối đa trong danh mục
