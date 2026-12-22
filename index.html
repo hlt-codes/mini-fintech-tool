@@ -281,52 +281,6 @@ tailwind.config = {
       </table>
     </div>
     <p class="text-xs text-navy-500">Giá nhập theo đơn vị đồng (ví dụ 27.500, không phải 27,5). Thông tin chỉ mang tính theo dõi, không phải khuyến nghị đầu tư.</p>
-
-    <!-- KHUYẾN NGHỊ (affiliate): thay href="#" bằng link affiliate của bạn -->
-    <div class="pt-4">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 class="text-lg font-bold">Khuyến nghị</h2>
-        <p class="text-xs text-navy-500">Liên kết tiếp thị</p>
-      </div>
-      <p class="text-sm text-navy-600 mt-1">Muốn giao dịch thật? Mở tài khoản chứng khoán và bắt đầu với số vốn nhỏ.</p>
-
-      <div class="grid gap-3 mt-4 md:grid-cols-3">
-        <article class="flex flex-col rounded-xl border border-navy-100 border-t-4 border-t-navy-700 bg-white p-5">
-          <div class="flex items-center gap-3">
-            <span class="grid place-items-center w-10 h-10 rounded-full bg-navy-800 text-white text-sm font-bold" aria-hidden="true">TC</span>
-            <h3 class="font-semibold">TCBS</h3>
-          </div>
-          <p class="mt-4 font-semibold leading-snug">Mở tài khoản giao dịch miễn phí</p>
-          <p class="text-sm text-navy-600 mt-1">Ưu đãi cho sinh viên</p>
-          <a href="#" data-broker="TCBS" target="_blank" rel="sponsored noopener noreferrer"
-             class="affLink mt-5 inline-flex items-center justify-center rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-3">Mở tài khoản TCBS</a>
-        </article>
-
-        <article class="flex flex-col rounded-xl border border-navy-100 border-t-4 border-t-navy-700 bg-white p-5">
-          <div class="flex items-center gap-3">
-            <span class="grid place-items-center w-10 h-10 rounded-full bg-navy-800 text-white text-sm font-bold" aria-hidden="true">VN</span>
-            <h3 class="font-semibold">VNDIRECT</h3>
-          </div>
-          <p class="mt-4 font-semibold leading-snug">Mở tài khoản giao dịch miễn phí</p>
-          <p class="text-sm text-navy-600 mt-1">Ưu đãi cho sinh viên</p>
-          <a href="#" data-broker="VNDIRECT" target="_blank" rel="sponsored noopener noreferrer"
-             class="affLink mt-5 inline-flex items-center justify-center rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-3">Mở tài khoản VNDIRECT</a>
-        </article>
-
-        <article class="flex flex-col rounded-xl border border-navy-100 border-t-4 border-t-navy-700 bg-white p-5">
-          <div class="flex items-center gap-3">
-            <span class="grid place-items-center w-10 h-10 rounded-full bg-navy-800 text-white text-sm font-bold" aria-hidden="true">CK</span>
-            <h3 class="font-semibold">Cake by VPBank</h3>
-          </div>
-          <p class="mt-4 font-semibold leading-snug">Mở tài khoản giao dịch miễn phí</p>
-          <p class="text-sm text-navy-600 mt-1">Ưu đãi cho sinh viên</p>
-          <a href="#" data-broker="Cake by VPBank" target="_blank" rel="sponsored noopener noreferrer"
-             class="affLink mt-5 inline-flex items-center justify-center rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-3">Mở tài khoản Cake</a>
-        </article>
-      </div>
-
-      <p class="text-xs text-navy-500 mt-3">Công bố: chúng tôi có thể nhận hoa hồng khi bạn mở tài khoản qua các liên kết này, bạn không phải trả thêm phí. Hãy tự tìm hiểu điều kiện ưu đãi và biểu phí của từng công ty trước khi đăng ký.</p>
-    </div>
   </section>
 </main>
 
@@ -923,7 +877,7 @@ var PRICE_SCALE = 1;
   }
 
   /**
-   * Lấy giá hiện tại của MỘT mã từ API công khai của TCBS.
+   * Lấy giá hiện tại của MỘT mã từ API công khai của TCBS, DNSE, SSI.
    * Luồng: fetch (qua CORS_PROXY, có timeout) -> bóc JSON (allorigins /get bọc kết quả trong
    * { contents: "<chuỗi JSON>", status: {...} }) -> pickPrice() -> nhân PRICE_SCALE.
    * Ném lỗi có mã để nơi gọi báo đúng nguyên nhân:
@@ -1232,22 +1186,12 @@ var PRICE_SCALE = 1;
     renderStockTable();
   }
 
-  // Link affiliate còn để "#" thì chặn hành vi cuộn lên đầu trang cho đến khi bạn chèn link thật
-  function initAffiliateLinks() {
-    document.querySelectorAll('.affLink').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        if (a.getAttribute('href') === '#') e.preventDefault();
-      });
-    });
-  }
-
   /* ---------- Sự kiện ---------- */
   function init() {
     buildNav();
     showTab('budget');
     initGoals();
     initStocks();
-    initAffiliateLinks();
     initSplit();
 
     bindMoneyInput($('openingInput'));
