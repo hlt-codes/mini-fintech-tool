@@ -18,7 +18,6 @@ tailwind.config = {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-
   input, select { font-size: 16px; }
 
   @media (max-width: 767px) {
@@ -55,30 +54,62 @@ tailwind.config = {
     Không lưu được dữ liệu vào trình duyệt. Hãy tắt chế độ riêng tư hoặc giải phóng dung lượng, nếu không dữ liệu sẽ mất khi đóng trang.
   </div>
 
+  <!-- THANH TỔNG TÀI SẢN RÒNG LIÊN KẾT TAB 1 & TAB 3 -->
+  <section aria-label="Tổng tài sản ròng đang theo dõi" class="mb-6 rounded-xl bg-navy-900 text-white px-5 py-4 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <p class="text-xs uppercase tracking-wide text-navy-200">Tổng tài sản ròng đang theo dõi</p>
+        <p id="nwTotal" class="text-2xl sm:text-3xl font-bold mt-0.5 tabular-nums">0 ₫</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4 sm:gap-6 text-sm border-t sm:border-t-0 border-navy-700 pt-3 sm:pt-0">
+        <div>
+          <p id="nwCashLabel" class="text-xs text-navy-200">Tiền mặt tháng này</p>
+          <p id="nwCash" class="font-semibold mt-0.5 tabular-nums">0 ₫</p>
+        </div>
+        <div>
+          <p class="text-xs text-navy-200">Giá trị cổ phiếu</p>
+          <p id="nwStocks" class="font-semibold mt-0.5 tabular-nums">0 ₫</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- TAB 1: NGÂN SÁCH -->
   <section id="tab-budget" class="space-y-6">
-    <header>
-      <h1 class="text-2xl font-bold">Ngân sách</h1>
-      <p class="text-sm text-navy-500">Nhập số dư đầu tháng, ghi lại thu chi và theo dõi từng nhóm chi tiêu.</p>
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold">Ngân sách</h1>
+        <p class="text-sm text-navy-500">Theo dõi thu chi, số dư và phân bổ từng tháng riêng biệt.</p>
+      </div>
+      <!-- Bộ lọc Tháng/Năm -->
+      <div class="inline-flex items-center gap-1.5 bg-white border border-navy-200 rounded-xl p-1 self-start sm:self-auto">
+        <button id="prevMonthBtn" type="button" aria-label="Tháng trước"
+          class="w-9 h-9 rounded-lg hover:bg-navy-50 text-navy-700 text-lg font-semibold flex items-center justify-center">‹</button>
+        <label for="monthPicker" class="sr-only">Chọn tháng và năm</label>
+        <input id="monthPicker" type="month"
+          class="rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-navy-900 focus:outline-none">
+        <button id="nextMonthBtn" type="button" aria-label="Tháng sau"
+          class="w-9 h-9 rounded-lg hover:bg-navy-50 text-navy-700 text-lg font-semibold flex items-center justify-center">›</button>
+      </div>
     </header>
 
-    <!-- Tổng quan -->
+    <!-- Tổng quan theo tháng -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="col-span-2 lg:col-span-1 bg-navy-800 text-white rounded-xl p-4">
-        <p class="text-xs text-navy-200">Số dư hiện tại</p>
-        <p id="sumBalance" class="text-2xl font-bold mt-1">0 ₫</p>
+        <p id="sumBalanceLabel" class="text-xs text-navy-200">Số dư tháng</p>
+        <p id="sumBalance" class="text-2xl font-bold mt-1 tabular-nums">0 ₫</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-navy-100">
         <p class="text-xs text-navy-500">Tổng thu</p>
-        <p id="sumIncome" class="text-lg font-semibold mt-1 text-emerald-700">0 ₫</p>
+        <p id="sumIncome" class="text-lg font-semibold mt-1 text-emerald-700 tabular-nums">0 ₫</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-navy-100">
         <p class="text-xs text-navy-500">Tổng chi</p>
-        <p id="sumExpense" class="text-lg font-semibold mt-1 text-navy-800">0 ₫</p>
+        <p id="sumExpense" class="text-lg font-semibold mt-1 text-navy-800 tabular-nums">0 ₫</p>
       </div>
       <div class="col-span-2 lg:col-span-1 bg-white rounded-xl p-4 border border-navy-100">
         <p class="text-xs text-navy-500">Ngân sách để phân bổ</p>
-        <p id="sumPool" class="text-lg font-semibold mt-1">0 ₫</p>
+        <p id="sumPool" class="text-lg font-semibold mt-1 tabular-nums">0 ₫</p>
       </div>
     </div>
 
@@ -86,17 +117,17 @@ tailwind.config = {
       <!-- Cột trái: form -->
       <div class="lg:col-span-2 space-y-6">
         <form id="openingForm" class="bg-white rounded-xl p-5 border border-navy-100 space-y-3" novalidate>
-          <h2 class="font-semibold">Số dư đầu tháng</h2>
+          <h2 id="openingTitle" class="font-semibold">Số dư đầu tháng</h2>
           <div>
             <label for="openingInput" class="block text-sm text-navy-600 mb-1">Số tiền (₫)</label>
             <input id="openingInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 5.000.000"
-              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
           </div>
           <button type="submit" class="w-full rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Lưu số dư</button>
         </form>
 
-        <form id="txForm" class="bg-white rounded-xl p-5 border border-navy-100 space-y-3" novalidate>
-          <h2 class="font-semibold">Thêm khoản thu / chi</h2>
+        <form id="txForm" class="bg-white rounded-xl p-5 border border-navy-100 space-y-3 transition-colors" novalidate>
+          <h2 id="txFormTitle" class="font-semibold">Thêm khoản thu / chi</h2>
           <div class="grid grid-cols-2 gap-1 p-1 bg-navy-50 rounded-lg" role="group" aria-label="Loại giao dịch">
             <button type="button" data-type="expense" class="typeBtn rounded-md py-2 text-sm font-medium">Chi</button>
             <button type="button" data-type="income" class="typeBtn rounded-md py-2 text-sm font-medium">Thu</button>
@@ -104,7 +135,7 @@ tailwind.config = {
           <div>
             <label for="amountInput" class="block text-sm text-navy-600 mb-1">Số tiền (₫)</label>
             <input id="amountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 45.000"
-              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
           </div>
           <div id="groupWrap">
             <label for="groupSelect" class="block text-sm text-navy-600 mb-1">Nhóm chi tiêu</label>
@@ -124,14 +155,32 @@ tailwind.config = {
             <input id="dateInput" type="date" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
           </div>
           <p id="formError" class="text-sm text-red-600 min-h-[1.25rem]" role="alert"></p>
-          <button type="submit" class="w-full rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Thêm giao dịch</button>
+          <div class="flex gap-2">
+            <button id="txSubmitBtn" type="submit" class="flex-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Thêm giao dịch</button>
+            <button id="txCancelEdit" type="button" class="hidden rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 font-medium px-4 py-2.5">Hủy</button>
+          </div>
         </form>
+
+        <!-- Xuất CSV & Sao lưu / Khôi phục JSON -->
+        <div class="bg-white rounded-xl p-5 border border-navy-100 space-y-3">
+          <div>
+            <h2 class="font-semibold">Dữ liệu &amp; Sao lưu</h2>
+            <p class="text-xs text-navy-500 mt-0.5">Xuất giao dịch ra Excel hoặc sao lưu toàn bộ 3 tab sang file JSON.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportCsvBtn" type="button" class="rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 px-3.5 py-2 text-sm font-medium">Xuất CSV</button>
+            <button id="exportJsonBtn" type="button" class="rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 px-3.5 py-2 text-sm font-medium">Sao lưu JSON</button>
+            <button id="importJsonBtn" type="button" class="rounded-lg bg-navy-50 border border-navy-200 text-navy-800 hover:bg-navy-100 px-3.5 py-2 text-sm font-medium">Khôi phục JSON</button>
+            <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden">
+          </div>
+          <p id="backupStatus" class="text-xs text-navy-600 min-h-[1rem]" role="status"></p>
+        </div>
       </div>
 
-      <!-- Cột phải: phân bổ + lịch sử -->
+      <!-- Cột phải: phân bổ + biểu đồ chi tiêu + lịch sử -->
       <div class="lg:col-span-3 space-y-6">
         <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <h2 class="font-semibold">Phân bổ <span id="splitLabel">50/30/20</span></h2>
+          <h2 class="font-semibold">Phân bổ <span id="splitLabel" class="tabular-nums">50/30/20</span></h2>
           <p id="allocHint" class="text-sm text-navy-500 mb-4">Ngân sách = số dư đầu tháng + tổng thu.</p>
           <div id="groups" class="space-y-5"></div>
 
@@ -141,15 +190,15 @@ tailwind.config = {
               <div class="grid grid-cols-3 gap-3">
                 <div>
                   <label for="splitEssential" class="block text-xs text-navy-600 mb-1">Thiết yếu (%)</label>
-                  <input id="splitEssential" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+                  <input id="splitEssential" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
                 </div>
                 <div>
                   <label for="splitFlex" class="block text-xs text-navy-600 mb-1">Linh hoạt (%)</label>
-                  <input id="splitFlex" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+                  <input id="splitFlex" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
                 </div>
                 <div>
                   <label for="splitSaving" class="block text-xs text-navy-600 mb-1">Tiết kiệm (%)</label>
-                  <input id="splitSaving" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+                  <input id="splitSaving" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
                 </div>
               </div>
               <p id="splitTotal" class="text-sm" role="status"></p>
@@ -161,28 +210,48 @@ tailwind.config = {
           </details>
         </div>
 
+        <!-- Biểu đồ tròn Doughnut tỷ trọng chi tiêu thực tế -->
         <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="font-semibold">Lịch sử giao dịch</h2>
-            <button id="clearAll" type="button" class="text-sm text-red-600 hover:underline">Xóa toàn bộ</button>
+          <h2 id="expenseChartTitle" class="font-semibold mb-3">Tỷ trọng chi tiêu thực tế</h2>
+          <div id="expenseChartWrap" class="hidden relative h-64">
+            <canvas id="expenseChart" role="img" aria-label="Biểu đồ tròn tỷ trọng chi tiêu thực tế giữa 3 nhóm"></canvas>
+          </div>
+          <p id="expenseChartEmpty" class="text-sm text-navy-500 py-8 text-center">
+            Tháng này chưa có khoản chi để hiển thị biểu đồ.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-navy-100">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 id="historyTitle" class="font-semibold">Lịch sử giao dịch</h2>
+            <button id="clearAll" type="button" class="text-sm text-red-600 hover:underline">Xóa tháng này</button>
           </div>
           <ul id="history" class="divide-y divide-navy-100"></ul>
-          <p id="emptyHistory" class="text-sm text-navy-500 py-6 text-center">Chưa có giao dịch. Thêm khoản đầu tiên ở form bên trái.</p>
+          <p id="emptyHistory" class="text-sm text-navy-500 py-6 text-center">Chưa có giao dịch trong tháng này. Thêm khoản đầu tiên ở form bên trái.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 2 -->
+  <!-- TAB 2: MỤC TIÊU & LÃI KÉP -->
   <section id="tab-goals" class="hidden space-y-6">
     <header>
       <h1 class="text-2xl font-bold">Mục tiêu &amp; Lãi kép</h1>
-      <p class="text-sm text-navy-500">Xem tiền tiết kiệm mỗi tháng tăng trưởng thế nào cho đến khi chạm mục tiêu.</p>
+      <p class="text-sm text-navy-500">Theo dõi song song nhiều mục tiêu tiết kiệm và xem tiền tăng trưởng theo lãi kép.</p>
     </header>
+
+    <!-- Danh sách chip mục tiêu -->
+    <div class="bg-white rounded-xl p-4 border border-navy-100 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-medium text-navy-600">Danh sách mục tiêu <span id="goalCountLabel" class="tabular-nums">(0/20)</span></p>
+        <button id="newGoalBtn" type="button" class="rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-medium px-3 py-1.5">+ Mục tiêu mới</button>
+      </div>
+      <div id="goalChips" class="flex flex-wrap gap-2"></div>
+    </div>
 
     <div class="grid lg:grid-cols-5 gap-6">
       <form id="goalForm" class="lg:col-span-2 bg-white rounded-xl p-5 border border-navy-100 space-y-3 self-start" novalidate>
-        <h2 class="font-semibold">Thông tin mục tiêu</h2>
+        <h2 id="goalFormTitle" class="font-semibold">Thông tin mục tiêu</h2>
         <div>
           <label for="goalName" class="block text-sm text-navy-600 mb-1">Tên mục tiêu</label>
           <input id="goalName" type="text" maxlength="40" placeholder="Ví dụ: Mua laptop"
@@ -191,20 +260,27 @@ tailwind.config = {
         <div>
           <label for="goalTarget" class="block text-sm text-navy-600 mb-1">Số tiền cần đạt (₫)</label>
           <input id="goalTarget" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 25.000.000"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
         </div>
         <div>
           <label for="goalMonthly" class="block text-sm text-navy-600 mb-1">Số tiền tiết kiệm mỗi tháng (₫)</label>
           <input id="goalMonthly" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 1.000.000"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
+          <button id="fillSavingBtn" type="button" class="mt-2 text-xs font-medium text-navy-700 hover:text-navy-900 underline underline-offset-2 text-left">
+            Lấy mức tiết kiệm tháng hiện tại từ Ngân sách
+          </button>
+          <p id="goalMonthlyHint" class="text-xs text-navy-500 mt-1 min-h-[1rem]" role="status"></p>
         </div>
         <div>
           <label for="goalRate" class="block text-sm text-navy-600 mb-1">Lãi suất dự kiến (%/năm)</label>
           <input id="goalRate" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: 6"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
         </div>
         <p id="goalError" class="text-sm text-red-600 min-h-[1.25rem]" role="alert"></p>
-        <button type="submit" class="w-full rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Tính và lưu mục tiêu</button>
+        <div class="flex gap-2">
+          <button id="goalSubmitBtn" type="submit" class="flex-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Tính và lưu mục tiêu</button>
+          <button id="deleteGoalBtn" type="button" class="hidden rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium px-3.5 py-2.5">Xóa</button>
+        </div>
       </form>
 
       <div class="lg:col-span-3 space-y-6">
@@ -212,22 +288,25 @@ tailwind.config = {
           <h2 id="goalTitle" class="font-semibold">Kết quả</h2>
           <p id="goalResult" class="text-sm text-navy-600 mt-1">Nhập thông tin bên trái để xem dự báo.</p>
           <dl id="goalStats" class="hidden grid grid-cols-3 gap-3 mt-4 text-sm">
-            <div><dt class="text-xs text-navy-500">Tiền gốc đã nộp</dt><dd id="statPrincipal" class="font-semibold mt-0.5"></dd></div>
-            <div><dt class="text-xs text-navy-500">Tiền lãi</dt><dd id="statInterest" class="font-semibold mt-0.5 text-emerald-700"></dd></div>
-            <div><dt class="text-xs text-navy-500">Tổng tài sản</dt><dd id="statTotal" class="font-semibold mt-0.5"></dd></div>
+            <div><dt class="text-xs text-navy-500">Tiền gốc đã nộp</dt><dd id="statPrincipal" class="font-semibold mt-0.5 tabular-nums"></dd></div>
+            <div><dt class="text-xs text-navy-500">Tiền lãi</dt><dd id="statInterest" class="font-semibold mt-0.5 text-emerald-700 tabular-nums"></dd></div>
+            <div><dt class="text-xs text-navy-500">Tổng tài sản</dt><dd id="statTotal" class="font-semibold mt-0.5 tabular-nums"></dd></div>
           </dl>
         </div>
         <div class="bg-white rounded-xl p-5 border border-navy-100">
           <h2 class="font-semibold mb-3">Tăng trưởng qua các năm</h2>
-          <div class="relative h-72">
+          <div id="goalChartWrap" class="hidden relative h-72">
             <canvas id="goalChart" role="img" aria-label="Biểu đồ đường tăng trưởng tài sản qua các năm"></canvas>
           </div>
+          <p id="goalChartEmpty" class="text-sm text-navy-500 py-10 text-center">
+            Chọn hoặc tạo một mục tiêu bên trái để xem đường tăng trưởng lãi kép.
+          </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 3 -->
+  <!-- TAB 3: DANH MỤC ĐẦU TƯ -->
   <section id="tab-stocks" class="hidden space-y-6">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -272,9 +351,9 @@ tailwind.config = {
         <tfoot class="bg-navy-50 font-semibold">
           <tr>
             <td class="px-4 py-3" data-col="totTitle">Tổng danh mục</td>
-            <td class="px-2 py-3" colspan="2" data-label="Vốn"><span id="totCost"></span></td>
-            <td class="px-2 py-3" data-label="Giá trị hiện tại"><span id="totValue"></span></td>
-            <td id="totPL" class="px-2 py-3" data-col="totPL" data-label="Lãi/Lỗ tổng"></td>
+            <td class="px-2 py-3 tabular-nums" colspan="2" data-label="Vốn"><span id="totCost"></span></td>
+            <td class="px-2 py-3 tabular-nums" data-label="Giá trị hiện tại"><span id="totValue"></span></td>
+            <td id="totPL" class="px-2 py-3 tabular-nums" data-col="totPL" data-label="Lãi/Lỗ tổng"></td>
             <td class="px-4 py-3" data-col="totEmpty"></td>
           </tr>
         </tfoot>
@@ -289,22 +368,24 @@ tailwind.config = {
   'use strict';
 
   /* BẢN ĐỒ MÃ NGUỒN
-     1. Cấu hình API giá cổ phiếu        4. Điều hướng tab
-     2. Hằng số & tiện ích               5. Tab 1: Ngân sách
-     3. Lưu trữ (localStorage)           6. Tab 2: Mục tiêu & lãi kép
-                                         7. Tab 3: Danh mục đầu tư (+ affiliate)
-                                         8. Khởi tạo (init) */
+     1. Cấu hình API giá cổ phiếu        5. Thanh Tổng tài sản ròng
+     2. Hằng số & tiện ích               6. Tab 1: Ngân sách + CSV/JSON + Doughnut
+     3. Chuẩn hóa & lưu trữ (Migration)  7. Tab 2: Nhiều mục tiêu & lãi kép
+     4. Điều hướng tab                   8. Tab 3: Danh mục đầu tư
+                                         9. Khởi tạo (init) */
 
-/* ---------- Cấu hình lấy giá cổ phiếu Việt Nam (qua Cloudflare Worker riêng) ---------- */
-var CORS_PROXY = ''; // Bỏ allorigins vì Worker đã tự xử lý CORS
-var PRICE_URL = function (sym) {
-  return 'https://stock-proxy-fintech.tuanhunga1k49.workers.dev/?symbol=' + encodeURIComponent(sym);
-};
-var PRICE_KEYS = ['price']; // Trường giá trả về từ Worker (đã đổi sẵn sang đồng)
-var PRICE_SCALE = 1;
+  /* ---------- 1. Cấu hình lấy giá cổ phiếu Việt Nam (qua Cloudflare Worker riêng) ---------- */
+  var CORS_PROXY = ''; // Bỏ allorigins vì Worker đã tự xử lý CORS
+  var PRICE_URL = function (sym) {
+    return 'https://stock-proxy-fintech.tuanhunga1k49.workers.dev/?symbol=' + encodeURIComponent(sym);
+  };
+  var PRICE_KEYS = ['price']; // Trường giá trả về từ Worker (đã đổi sẵn sang đồng)
+  var PRICE_SCALE = 1;
 
-  /* ---------- Hằng số & tiện ích ---------- */
-  var MAX_SYMBOLS = 30; // Số mã tối đa trong danh mục
+  /* ---------- 2. Hằng số & tiện ích ---------- */
+  var MAX_SYMBOLS = 30;
+  var MAX_GOALS = 20;
+  var MAX_IMPORT_BYTES = 2 * 1024 * 1024; // Giới hạn file JSON khôi phục 2MB
   var STORAGE_KEY = 'sfin_budget_v1';
   var MAX_AMOUNT = 1e12;
   var WARN_AT = 0.85; // nhóm Thiết yếu >= 85% => đỏ cảnh báo
@@ -313,8 +394,10 @@ var PRICE_SCALE = 1;
     { id: 'flex',      name: 'Linh hoạt' },
     { id: 'saving',    name: 'Tiết kiệm' }
   ];
-  var DEFAULT_SPLIT = { essential: 50, flex: 30, saving: 20 }; // Tỷ lệ mặc định (%), người dùng có thể đổi
+  var DEFAULT_SPLIT = { essential: 50, flex: 30, saving: 20 };
   var GROUP_NAME = { essential: 'Thiết yếu', flex: 'Linh hoạt', saving: 'Tiết kiệm' };
+  var MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
   var $ = function (id) { return document.getElementById(id); };
   var fmt = new Intl.NumberFormat('vi-VN');
@@ -326,79 +409,172 @@ var PRICE_SCALE = 1;
     var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
+  function currentMonthISO() { return todayISO().slice(0, 7); }
+  function formatMonthLabel(ym) {
+    if (!MONTH_RE.test(ym)) return ym;
+    var parts = ym.split('-');
+    return parts[1] + '/' + parts[0];
+  }
+  function shiftMonth(ym, delta) {
+    var parts = (MONTH_RE.test(ym) ? ym : currentMonthISO()).split('-');
+    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1 + delta, 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function defaultDateForMonth(ym) {
+    return ym === currentMonthISO() ? todayISO() : ym + '-01';
+  }
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-
-  /* ---------- Lưu trữ an toàn ---------- */
-  function emptyGoal() { return { name: '', target: 0, monthly: 0, rate: 0 }; }
-  function emptyState() { return { opening: 0, transactions: [], goal: emptyGoal(), stocks: [], split: Object.assign({}, DEFAULT_SPLIT) }; }
-
-  function loadState() {
-    var state = emptyState();
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return state;
-      var data = JSON.parse(raw);
-      if (!data || typeof data !== 'object') return state;
-      var op = Number(data.opening);
-      state.opening = isFinite(op) && op >= 0 ? Math.min(op, MAX_AMOUNT) : 0;
-      if (Array.isArray(data.transactions)) {
-        state.transactions = data.transactions.filter(function (t) {
-          return t && (t.type === 'income' || t.type === 'expense') &&
-                 isFinite(Number(t.amount)) && Number(t.amount) > 0 &&
-                 (t.type === 'income' || GROUP_NAME[t.group]);
-        }).map(function (t) {
-          return {
-            id: String(t.id || newId()),
-            type: t.type,
-            amount: Math.min(Number(t.amount), MAX_AMOUNT),
-            group: t.type === 'expense' ? t.group : null,
-            note: String(t.note || '').slice(0, 80),
-            date: /^\d{4}-\d{2}-\d{2}$/.test(t.date) ? t.date : todayISO()
-          };
-        });
-      }
-      if (data.goal && typeof data.goal === 'object') {
-        var g = data.goal, num = function (v, max) { v = Number(v); return isFinite(v) && v >= 0 ? Math.min(v, max) : 0; };
-        state.goal = {
-          name: String(g.name || '').slice(0, 40),
-          target: num(g.target, MAX_AMOUNT),
-          monthly: num(g.monthly, MAX_AMOUNT),
-          rate: num(g.rate, 100)
-        };
-      }
-      // Tỷ lệ phân bổ: 3 số nguyên 0-100 và tổng đúng 100, nếu không thì dùng mặc định
-      if (data.split && typeof data.split === 'object') {
-        var sp = { essential: Math.round(Number(data.split.essential)), flex: Math.round(Number(data.split.flex)), saving: Math.round(Number(data.split.saving)) };
-        var spOk = [sp.essential, sp.flex, sp.saving].every(function (v) { return isFinite(v) && v >= 0 && v <= 100; });
-        if (spOk && sp.essential + sp.flex + sp.saving === 100) state.split = sp;
-      }
-      // Danh mục: mảng { symbol, avg, qty, price, source }. Tự chuyển dữ liệu bản cũ (object theo mã) sang mảng.
-      var rawStocks = data.stocks, list = [];
-      var toNum = function (v) { v = Number(v); return isFinite(v) && v >= 0 ? Math.min(v, MAX_AMOUNT) : 0; };
-      if (Array.isArray(rawStocks)) list = rawStocks;
-      else if (rawStocks && typeof rawStocks === 'object') {
-        list = Object.keys(rawStocks).map(function (k) {
-          var o = rawStocks[k] || {};
-          return { symbol: k, avg: o.avg, qty: o.qty, price: o.price, source: o.source };
-        }).filter(function (o) { return toNum(o.avg) > 0 || toNum(o.qty) > 0 || toNum(o.price) > 0; });
-      }
-      var seen = {};
-      list.forEach(function (d) {
-        if (!d || typeof d !== 'object') return;
-        var sym = normalizeSymbol(d.symbol);
-        if (!sym || seen[sym] || state.stocks.length >= MAX_SYMBOLS) return;
-        seen[sym] = true;
-        var price = toNum(d.price);
-        state.stocks.push({
-          symbol: sym, avg: toNum(d.avg), qty: toNum(d.qty), price: price,
-          source: price > 0 && (d.source === 'api' || d.source === 'manual') ? d.source : ''
-        });
-      });
-    } catch (e) { /* dữ liệu hỏng hoặc localStorage bị chặn: bắt đầu mới */ }
-    return state;
+  function normalizeSymbol(raw) {
+    var sym = String(raw || '').trim().toUpperCase();
+    return /^[A-Z0-9]{2,10}$/.test(sym) ? sym : '';
   }
 
-  // Hiện/ẩn banner cảnh báo khi trình duyệt không cho ghi localStorage (dùng chung cho cả 3 tab)
+  /* ---------- 3. Chuẩn hóa & Lưu trữ an toàn (Tương thích ngược Chặng 1 -> Chặng 2) ---------- */
+  function emptyState() {
+    return {
+      openingByMonth: {},
+      transactions: [],
+      goals: [],
+      stocks: [],
+      split: Object.assign({}, DEFAULT_SPLIT)
+    };
+  }
+
+  /**
+   * Chuẩn hóa và di chuyển (migrate) dữ liệu sang cấu trúc Chặng 2.
+   * Dùng chung cho cả localStorage lẫn khôi phục JSON để tránh lặp logic kiểm tra,
+   * đảm bảo dữ liệu bản cũ (opening đơn lẻ, goal đơn lẻ, stocks dạng object) không bị mất
+   * và lọc bỏ mọi giá trị hỏng/vượt ngưỡng trước khi đưa vào state.
+   */
+  function sanitizeState(data) {
+    var clean = emptyState();
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return clean;
+
+    var clampNum = function (v, max) {
+      v = Number(v);
+      return isFinite(v) && v >= 0 ? Math.min(v, max) : 0;
+    };
+
+    // 1) Số dư đầu tháng: ưu tiên openingByMonth; nếu chưa có thì chuyển trường opening cũ vào tháng hiện tại
+    if (data.openingByMonth && typeof data.openingByMonth === 'object' && !Array.isArray(data.openingByMonth)) {
+      Object.keys(data.openingByMonth).forEach(function (ym) {
+        if (!MONTH_RE.test(ym)) return;
+        var val = clampNum(data.openingByMonth[ym], MAX_AMOUNT);
+        if (val > 0) clean.openingByMonth[ym] = val;
+      });
+    } else if (Object.prototype.hasOwnProperty.call(data, 'opening')) {
+      var legacyOpening = clampNum(data.opening, MAX_AMOUNT);
+      if (legacyOpening > 0) clean.openingByMonth[currentMonthISO()] = legacyOpening;
+    }
+
+    // 2) Giao dịch thu/chi
+    if (Array.isArray(data.transactions)) {
+      var seenTx = {};
+      data.transactions.forEach(function (t) {
+        if (!t || typeof t !== 'object') return;
+        if (t.type !== 'income' && t.type !== 'expense') return;
+        var amt = Number(t.amount);
+        if (!isFinite(amt) || amt <= 0) return;
+        if (t.type === 'expense' && !GROUP_NAME[t.group]) return;
+        var id = String(t.id || '').trim() || newId();
+        if (seenTx[id]) id = newId();
+        seenTx[id] = true;
+        clean.transactions.push({
+          id: id,
+          type: t.type,
+          amount: Math.min(amt, MAX_AMOUNT),
+          group: t.type === 'expense' ? t.group : null,
+          note: String(t.note || '').slice(0, 80),
+          date: DATE_RE.test(t.date) ? t.date : todayISO()
+        });
+      });
+    }
+
+    // 3) Mục tiêu: ưu tiên mảng goals[]; nếu chưa có thì chuyển object goal cũ thành phần tử đầu tiên
+    var rawGoals = [];
+    if (Array.isArray(data.goals)) {
+      rawGoals = data.goals;
+    } else if (data.goal && typeof data.goal === 'object' && !Array.isArray(data.goal)) {
+      var lg = data.goal;
+      var hasLegacyGoal = String(lg.name || '').trim() !== '' ||
+                          clampNum(lg.target, MAX_AMOUNT) > 0 ||
+                          clampNum(lg.monthly, MAX_AMOUNT) > 0 ||
+                          clampNum(lg.rate, 100) > 0;
+      if (hasLegacyGoal) rawGoals = [lg];
+    }
+    var seenGoal = {};
+    rawGoals.forEach(function (g) {
+      if (!g || typeof g !== 'object' || clean.goals.length >= MAX_GOALS) return;
+      var gTarget = clampNum(g.target, MAX_AMOUNT);
+      var gMonthly = clampNum(g.monthly, MAX_AMOUNT);
+      if (gTarget <= 0 || gMonthly <= 0) return;
+      var gid = String(g.id || '').trim() || newId();
+      if (seenGoal[gid]) gid = newId();
+      seenGoal[gid] = true;
+      clean.goals.push({
+        id: gid,
+        name: String(g.name || '').trim().slice(0, 40),
+        target: gTarget,
+        monthly: gMonthly,
+        rate: clampNum(g.rate, 100)
+  });
+});
+
+    // 4) Tỷ lệ phân bổ: 3 số nguyên 0-100 và tổng đúng 100
+    if (data.split && typeof data.split === 'object' && !Array.isArray(data.split)) {
+      var sp = {
+        essential: Math.round(Number(data.split.essential)),
+        flex: Math.round(Number(data.split.flex)),
+        saving: Math.round(Number(data.split.saving))
+      };
+      var spOk = [sp.essential, sp.flex, sp.saving].every(function (v) { return isFinite(v) && v >= 0 && v <= 100; });
+      if (spOk && sp.essential + sp.flex + sp.saving === 100) clean.split = sp;
+    }
+
+    // 5) Danh mục cổ phiếu (hỗ trợ cả mảng mới và object theo mã từ bản cũ)
+    var rawStocks = data.stocks, list = [];
+    if (Array.isArray(rawStocks)) {
+      list = rawStocks;
+    } else if (rawStocks && typeof rawStocks === 'object') {
+      list = Object.keys(rawStocks).map(function (k) {
+        var o = rawStocks[k] || {};
+        return { symbol: k, avg: o.avg, qty: o.qty, price: o.price, source: o.source };
+      }).filter(function (o) {
+        return clampNum(o.avg, MAX_AMOUNT) > 0 || clampNum(o.qty, MAX_AMOUNT) > 0 || clampNum(o.price, MAX_AMOUNT) > 0;
+      });
+    }
+    var seenSym = {};
+    list.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      var sym = normalizeSymbol(d.symbol);
+      if (!sym || seenSym[sym] || clean.stocks.length >= MAX_SYMBOLS) return;
+      seenSym[sym] = true;
+      var price = clampNum(d.price, MAX_AMOUNT);
+      clean.stocks.push({
+        symbol: sym,
+        avg: clampNum(d.avg, MAX_AMOUNT),
+        qty: clampNum(d.qty, MAX_AMOUNT),
+        price: price,
+        source: price > 0 && (d.source === 'api' || d.source === 'manual') ? d.source : '',
+        priceDate: typeof d.priceDate === 'string' && DATE_RE.test(d.priceDate) ? d.priceDate : '',
+        priceProvider: typeof d.priceProvider === 'string' ? d.priceProvider.slice(0, 20) : ''
+      });
+    });
+
+    return clean;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return emptyState();
+      var data = JSON.parse(raw);
+      return sanitizeState(data);
+    } catch (e) {
+      return emptyState();
+    }
+  }
+
   function setStorageWarning(on) { $('storageBanner').classList.toggle('hidden', !on); }
 
   function saveState() {
@@ -407,17 +583,33 @@ var PRICE_SCALE = 1;
   }
 
   var state = loadState();
+  var selectedMonth = currentMonthISO();
   var currentType = 'expense';
+  var editingTxId = null;
+  var activeTab = 'budget';
 
-  /* ---------- Điều hướng tab ---------- */
+  /* ---------- 4. Điều hướng tab ---------- */
   var TABS = [
     { id: 'budget', label: 'Ngân sách', icon: 'M3 7h18M3 12h18M3 17h12' },
     { id: 'goals',  label: 'Mục tiêu',  icon: 'M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 100 8 4 4 0 000-8z' },
     { id: 'stocks', label: 'Danh mục',  icon: 'M3 17l6-6 4 4 8-8M15 7h6v6' }
   ];
 
-  function iconSvg(path) {
-    return '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+  function createIconSvg(pathD) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'w-5 h-5');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', pathD);
+    svg.appendChild(p);
+    return svg;
   }
 
   function buildNav() {
@@ -426,13 +618,19 @@ var PRICE_SCALE = 1;
       var a = document.createElement('button');
       a.type = 'button'; a.dataset.tab = t.id;
       a.className = 'navBtn side flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left text-white';
-      a.innerHTML = iconSvg(t.icon) + '<span>' + t.label + '</span>';
+      var aSpan = document.createElement('span');
+      aSpan.textContent = t.label;
+      a.appendChild(createIconSvg(t.icon));
+      a.appendChild(aSpan);
       side.appendChild(a);
 
       var b = document.createElement('button');
       b.type = 'button'; b.dataset.tab = t.id;
       b.className = 'navBtn bottom flex flex-col items-center gap-1 py-2.5 text-xs font-medium';
-      b.innerHTML = iconSvg(t.icon) + '<span>' + t.label + '</span>';
+      var bSpan = document.createElement('span');
+      bSpan.textContent = t.label;
+      b.appendChild(createIconSvg(t.icon));
+      b.appendChild(bSpan);
       bottom.appendChild(b);
     });
     document.querySelectorAll('.navBtn').forEach(function (btn) {
@@ -441,6 +639,7 @@ var PRICE_SCALE = 1;
   }
 
   function showTab(id) {
+    activeTab = id;
     TABS.forEach(function (t) { $('tab-' + t.id).classList.toggle('hidden', t.id !== id); });
     document.querySelectorAll('.navBtn').forEach(function (btn) {
       var active = btn.dataset.tab === id;
@@ -454,11 +653,37 @@ var PRICE_SCALE = 1;
       }
     });
     window.scrollTo(0, 0);
+    if (id === 'budget' && expenseChart) requestAnimationFrame(function () { expenseChart.resize(); });
     if (id === 'goals') onGoalsShown();
     if (id === 'stocks') onStocksShown();
   }
 
-  /* ---------- Form: chỉ cho nhập số ---------- */
+  /* ---------- 5. Thanh Tổng tài sản ròng (liên kết Tab 1 & Tab 3) ---------- */
+  function getStockMarketValue() {
+    var total = 0;
+    state.stocks.forEach(function (s) {
+      if (s.price > 0 && s.qty > 0) total += s.price * s.qty;
+    });
+    return total;
+  }
+
+  /**
+   * Đồng bộ thanh Tổng tài sản ròng ở đầu trang từ 2 nguồn tách biệt:
+   * tiền mặt cuối tháng đang chọn (Tab 1) + tổng giá trị thị trường cổ phiếu (Tab 3).
+   * Tách thành hàm riêng để mọi thao tác ở Tab 1, Tab 3 hoặc Khôi phục JSON gọi lại tức thì.
+   */
+  function renderNetWorth() {
+    var cash = monthTotals(selectedMonth).balance;
+    var stocksVal = getStockMarketValue();
+    $('nwTotal').textContent = money(cash + stocksVal);
+    $('nwCashLabel').textContent = 'Tiền mặt (' + formatMonthLabel(selectedMonth) + ')';
+    $('nwCash').textContent = money(cash);
+    $('nwStocks').textContent = money(stocksVal);
+  }
+
+  /* ---------- 6. Tab 1: Ngân sách + Biểu đồ Doughnut + CSV/JSON ---------- */
+  var expenseChart = null;
+
   function bindMoneyInput(el) {
     el.addEventListener('input', function () {
       var d = digitsOnly(el.value);
@@ -492,21 +717,148 @@ var PRICE_SCALE = 1;
     $('groupWrap').classList.toggle('hidden', type === 'income');
   }
 
-  /* ---------- Tính toán ---------- */
-  function totals() {
+  function getOpening(ym) {
+    var v = Number(state.openingByMonth[ym]);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  /**
+   * Tổng hợp toàn bộ số liệu tài chính cho đúng MỘT tháng "YYYY-MM".
+   * Gom chung vào 1 hàm duy nhất để thẻ tổng quan, thanh tiến độ, biểu đồ Doughnut,
+   * nút lấy mức tiết kiệm (Tab 2) và thanh Tổng tài sản ròng luôn khớp số tuyệt đối.
+   */
+  function monthTotals(ym) {
+    var opening = getOpening(ym);
     var income = 0, expense = 0, byGroup = { essential: 0, flex: 0, saving: 0 };
+    var list = [];
     state.transactions.forEach(function (t) {
+      if (t.date.slice(0, 7) !== ym) return;
+      list.push(t);
       if (t.type === 'income') income += t.amount;
       else { expense += t.amount; byGroup[t.group] += t.amount; }
     });
-    return { income: income, expense: expense, byGroup: byGroup,
-             balance: state.opening + income - expense,
-             pool: state.opening + income };
+    return {
+      opening: opening,
+      income: income,
+      expense: expense,
+      byGroup: byGroup,
+      balance: opening + income - expense,
+      pool: opening + income,
+      list: list
+    };
   }
 
-  /* ---------- Hiển thị ---------- */
-  function render() {
-    var t = totals();
+  function syncOpeningInput() {
+    var op = getOpening(selectedMonth);
+    $('openingInput').value = op > 0 ? fmt.format(op) : '';
+  }
+
+  function setSelectedMonth(ym, keepEdit) {
+    if (!MONTH_RE.test(ym)) return;
+    selectedMonth = ym;
+    $('monthPicker').value = ym;
+    syncOpeningInput();
+    if (!keepEdit && editingTxId) cancelEditTx();
+    if (!editingTxId) $('dateInput').value = defaultDateForMonth(ym);
+    renderBudget();
+    renderNetWorth();
+  }
+
+  function startEditTx(tx) {
+    editingTxId = tx.id;
+    setType(tx.type);
+    $('amountInput').value = fmt.format(tx.amount);
+    if (tx.type === 'expense' && tx.group) $('groupSelect').value = tx.group;
+    $('noteInput').value = tx.note || '';
+    $('dateInput').value = tx.date;
+    $('txFormTitle').textContent = 'Sửa giao dịch';
+    $('txSubmitBtn').textContent = 'Lưu thay đổi';
+    $('txCancelEdit').classList.remove('hidden');
+    $('txForm').classList.add('border-navy-500', 'ring-1', 'ring-navy-200');
+    showError('');
+    $('txForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('amountInput').focus();
+  }
+
+  function cancelEditTx() {
+    editingTxId = null;
+    $('txFormTitle').textContent = 'Thêm khoản thu / chi';
+    $('txSubmitBtn').textContent = 'Thêm giao dịch';
+    $('txCancelEdit').classList.add('hidden');
+    $('txForm').classList.remove('border-navy-500', 'ring-1', 'ring-navy-200');
+    $('amountInput').value = '';
+    $('noteInput').value = '';
+    $('dateInput').value = defaultDateForMonth(selectedMonth);
+    setType('expense');
+    showError('');
+  }
+
+  function drawExpenseChart(byGroup, totalExpense) {
+    var hasExpense = totalExpense > 0;
+    $('expenseChartWrap').classList.toggle('hidden', !hasExpense);
+    $('expenseChartEmpty').classList.toggle('hidden', hasExpense);
+
+    if (!hasExpense) {
+      if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+      return;
+    }
+    if (typeof Chart === 'undefined') return;
+
+    var values = [byGroup.essential, byGroup.flex, byGroup.saving];
+    var labels = ['Thiết yếu', 'Linh hoạt', 'Tiết kiệm'];
+    var colors = ['#1b3366', '#3a5a9b', '#059669'];
+
+    if (expenseChart) {
+      expenseChart.data.datasets[0].data = values;
+      expenseChart.update();
+      return;
+    }
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    expenseChart = new Chart($('expenseChart').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: values,
+          backgroundColor: colors,
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        animation: reduce ? false : { duration: 350 },
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function (ctx) {
+                var val = Number(ctx.parsed) || 0;
+                var sum = ctx.dataset.data.reduce(function (a, b) { return a + b; }, 0);
+                var pct = sum > 0 ? (val / sum * 100).toFixed(1).replace('.', ',') : '0';
+                return ctx.label + ': ' + money(val) + ' (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function renderBudget() {
+    var t = monthTotals(selectedMonth);
+    var mLabel = formatMonthLabel(selectedMonth);
+
+    $('sumBalanceLabel').textContent = 'Số dư tháng ' + mLabel;
+    $('openingTitle').textContent = 'Số dư đầu tháng ' + mLabel;
+    $('expenseChartTitle').textContent = 'Tỷ trọng chi tiêu thực tế (' + mLabel + ')';
+    $('historyTitle').textContent = 'Lịch sử giao dịch (' + mLabel + ')';
+    $('fillSavingBtn').textContent = 'Lấy mức tiết kiệm tháng ' + mLabel + ' từ Ngân sách';
+    
     $('sumBalance').textContent = money(t.balance);
     $('sumIncome').textContent = money(t.income);
     $('sumExpense').textContent = money(t.expense);
@@ -515,7 +867,7 @@ var PRICE_SCALE = 1;
 
     // Nhóm ngân sách
     var wrap = $('groups');
-    wrap.innerHTML = '';
+    wrap.textContent = '';
     GROUPS.forEach(function (g) {
       var limit = t.pool * (state.split[g.id] / 100);
       var spent = t.byGroup[g.id];
@@ -542,7 +894,7 @@ var PRICE_SCALE = 1;
       l.className = 'font-medium';
       l.textContent = g.name + ' (' + state.split[g.id] + '%)';
       var r = document.createElement('span');
-      r.className = 'text-navy-600 text-right';
+      r.className = 'text-navy-600 text-right tabular-nums';
       r.textContent = money(spent) + ' / ' + money(limit);
       head.appendChild(l); head.appendChild(r);
 
@@ -559,12 +911,12 @@ var PRICE_SCALE = 1;
       track.appendChild(fill);
 
       var foot = document.createElement('div');
-      foot.className = 'mt-1 flex justify-between text-xs';
+      foot.className = 'mt-1 flex justify-between gap-2 text-xs';
       var p = document.createElement('span');
-      p.className = 'text-navy-500';
+      p.className = 'text-navy-500 tabular-nums';
       p.textContent = pct + '% ' + (g.id === 'saving' ? 'đã tiết kiệm' : 'đã chi');
       var s = document.createElement('span');
-      s.className = (g.id === 'essential' && ratio >= WARN_AT) ? 'text-red-600 font-medium' : 'text-navy-500';
+      s.className = ((g.id === 'essential' && ratio >= WARN_AT) ? 'text-red-600 font-medium' : 'text-navy-500') + ' text-right tabular-nums';
       s.textContent = status;
       foot.appendChild(p); foot.appendChild(s);
 
@@ -572,13 +924,19 @@ var PRICE_SCALE = 1;
       wrap.appendChild(row);
     });
 
-    if (t.pool <= 0) $('allocHint').textContent = 'Nhập số dư đầu tháng hoặc một khoản thu để bắt đầu phân bổ. Ngân sách = số dư đầu tháng + tổng thu.';
-    else $('allocHint').textContent = 'Ngân sách = số dư đầu tháng + tổng thu = ' + money(t.pool) + '.';
+    if (t.pool <= 0) {
+      $('allocHint').textContent = 'Nhập số dư đầu tháng ' + mLabel + ' hoặc một khoản thu để bắt đầu phân bổ. Ngân sách = số dư đầu tháng + tổng thu.';
+    } else {
+      $('allocHint').textContent = 'Ngân sách tháng ' + mLabel + ' = số dư đầu tháng + tổng thu = ' + money(t.pool) + '.';
+    }
 
-    // Lịch sử
+    // Biểu đồ tròn chi tiêu thực tế
+    drawExpenseChart(t.byGroup, t.expense);
+
+    // Lịch sử giao dịch của tháng đang chọn
     var ul = $('history');
-    ul.innerHTML = '';
-    var list = state.transactions.slice().sort(function (a, b) {
+    ul.textContent = '';
+    var list = t.list.slice().sort(function (a, b) {
       return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     });
     $('emptyHistory').classList.toggle('hidden', list.length > 0);
@@ -594,36 +952,178 @@ var PRICE_SCALE = 1;
       title.className = 'text-sm font-medium truncate';
       title.textContent = tx.note || (tx.type === 'income' ? 'Khoản thu' : 'Khoản chi');
       var meta = document.createElement('p');
-      meta.className = 'text-xs text-navy-500';
+      meta.className = 'text-xs text-navy-500 tabular-nums';
       var d = tx.date.split('-');
       meta.textContent = d[2] + '/' + d[1] + '/' + d[0] + (tx.type === 'expense' ? ' – ' + GROUP_NAME[tx.group] : ' – Thu nhập');
       left.appendChild(title); left.appendChild(meta);
 
       var right = document.createElement('div');
-      right.className = 'flex items-center gap-3 shrink-0';
+      right.className = 'flex items-center gap-2.5 shrink-0';
       var amt = document.createElement('span');
-      amt.className = 'text-sm font-semibold ' + (tx.type === 'income' ? 'text-emerald-700' : 'text-navy-800');
+      amt.className = 'text-sm font-semibold tabular-nums ' + (tx.type === 'income' ? 'text-emerald-700' : 'text-navy-800');
       amt.textContent = (tx.type === 'income' ? '+' : '−') + money(tx.amount);
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'text-xs text-red-600 hover:underline';
-      del.textContent = 'Xóa';
-      del.setAttribute('aria-label', 'Xóa giao dịch ' + title.textContent);
-      del.addEventListener('click', function () {
-        state.transactions = state.transactions.filter(function (x) { return x.id !== tx.id; });
-        saveState(); render();
-      });
-      right.appendChild(amt); right.appendChild(del);
 
-      li.appendChild(left); li.appendChild(right);
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'text-xs text-navy-700 hover:underline';
+      editBtn.textContent = 'Sửa';
+      editBtn.setAttribute('aria-label', 'Sửa giao dịch ' + title.textContent);
+      editBtn.addEventListener('click', function () { startEditTx(tx); });
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'text-xs text-red-600 hover:underline';
+      delBtn.textContent = 'Xóa';
+      delBtn.setAttribute('aria-label', 'Xóa giao dịch ' + title.textContent);
+      delBtn.addEventListener('click', function () {
+        state.transactions = state.transactions.filter(function (x) { return x.id !== tx.id; });
+        if (editingTxId === tx.id) cancelEditTx();
+        saveState();
+        renderBudget();
+        renderNetWorth();
+      });
+
+      right.appendChild(amt);
+      right.appendChild(editBtn);
+      right.appendChild(delBtn);
+
+      li.appendChild(left);
+      li.appendChild(right);
       ul.appendChild(li);
     });
+  }
+
+  /* ---------- Xuất CSV & Sao lưu / Khôi phục JSON ---------- */
+  function setBackupStatus(msg, tone) {
+    var el = $('backupStatus');
+    el.textContent = msg || '';
+    el.className = 'text-xs min-h-[1rem] ' + (tone === 'err' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-700' : 'text-navy-600');
+  }
+
+  /**
+   * Thoát chuỗi an toàn cho từng ô CSV.
+   * Chèn tiền tố dấu nháy đơn (') nếu ô bắt đầu bằng ký tự công thức (=, +, -, @, \t, \r)
+   * để chặn lỗi CSV/Formula Injection khi mở bằng Excel, đồng thời bọc ngoặc kép khi có dấu phẩy/xuống dòng.
+   */
+  function csvCell(val) {
+    var s = String(val == null ? '' : val);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function exportCsv() {
+    if (!state.transactions.length) {
+      setBackupStatus('Chưa có giao dịch nào để xuất CSV.', 'info');
+      return;
+    }
+    var sorted = state.transactions.slice().sort(function (a, b) {
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+    });
+    var rows = [['Ngày', 'Tháng', 'Loại', 'Nhóm', 'Số tiền (₫)', 'Ghi chú'].map(csvCell).join(',')];
+    sorted.forEach(function (tx) {
+      rows.push([
+        tx.date,
+        tx.date.slice(0, 7),
+        tx.type === 'income' ? 'Thu' : 'Chi',
+        tx.type === 'expense' ? (GROUP_NAME[tx.group] || '') : 'Thu nhập',
+        tx.amount,
+        tx.note || ''
+      ].map(csvCell).join(','));
+    });
+    // Thêm BOM UTF-8 (\uFEFF) để Microsoft Excel nhận diện đúng tiếng Việt có dấu
+    var csvContent = '\uFEFF' + rows.join('\r\n');
+    downloadFile('ngan-sach-giao-dich-' + todayISO() + '.csv', csvContent, 'text/csv;charset=utf-8;');
+    setBackupStatus('Đã xuất ' + sorted.length + ' giao dịch ra file CSV.', 'ok');
+  }
+
+  function exportJsonBackup() {
+    var payload = JSON.stringify(state, null, 2);
+    downloadFile('sfin-backup-' + todayISO() + '.json', payload, 'application/json;charset=utf-8;');
+    setBackupStatus('Đã tải file sao lưu JSON chứa toàn bộ dữ liệu 3 tab.', 'ok');
+  }
+
+  function isValidBackupObject(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    var knownKeys = ['openingByMonth', 'opening', 'transactions', 'goals', 'goal', 'stocks', 'split'];
+    var hasKnown = knownKeys.some(function (k) { return Object.prototype.hasOwnProperty.call(obj, k); });
+    if (!hasKnown) return false;
+    if (obj.openingByMonth !== undefined && (!obj.openingByMonth || typeof obj.openingByMonth !== 'object' || Array.isArray(obj.openingByMonth))) return false;
+    if (obj.transactions !== undefined && !Array.isArray(obj.transactions)) return false;
+    if (obj.goals !== undefined && !Array.isArray(obj.goals)) return false;
+    if (obj.goal !== undefined && (!obj.goal || typeof obj.goal !== 'object' || Array.isArray(obj.goal))) return false;
+    if (obj.split !== undefined && (!obj.split || typeof obj.split !== 'object' || Array.isArray(obj.split))) return false;
+    if (obj.stocks !== undefined && (!obj.stocks || typeof obj.stocks !== 'object')) return false;
+    return true;
+  }
+
+  function handleJsonImport(file) {
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setBackupStatus('File vượt quá giới hạn 2MB. Vui lòng chọn file sao lưu hợp lệ.', 'err');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result || ''));
+        if (!isValidBackupObject(parsed)) {
+          setBackupStatus('File JSON không đúng cấu trúc sao lưu của ứng dụng.', 'err');
+          return;
+        }
+        var nextState = sanitizeState(parsed);
+        var summary = nextState.transactions.length + ' giao dịch, ' +
+                      nextState.goals.length + ' mục tiêu và ' +
+                      nextState.stocks.length + ' mã cổ phiếu';
+        if (!confirm('Khôi phục dữ liệu từ file sao lưu (' + summary + ')?\nDữ liệu hiện tại trên trình duyệt sẽ bị thay thế hoàn toàn.')) {
+          setBackupStatus('Đã hủy khôi phục dữ liệu.', 'info');
+          return;
+        }
+        state = nextState;
+        editingTxId = null;
+        editing = {};
+        fetchFailed = {};
+        var saved = saveState();
+        // Cập nhật đồng bộ lại toàn bộ 3 tab và thanh Tổng tài sản
+        cancelEditTx();
+        syncOpeningInput();
+        fillSplitInputs();
+        renderBudget();
+
+        activeGoalId = state.goals.length ? state.goals[0].id : null;
+        syncGoalFormFromActive();
+        renderGoalChips();
+        renderGoals();
+
+        renderStockTable();
+        renderNetWorth();
+        setBackupStatus('Khôi phục thành công ' + summary + '.', 'ok');
+      } catch (err) {
+        setBackupStatus('Không đọc được file JSON (tệp bị lỗi định dạng).', 'err');
+      }
+    };
+    reader.onerror = function () {
+    if (saved) setBackupStatus('Khôi phục thành công ' + summary + '.', 'ok');
+        else setBackupStatus('Đã nạp tạm ' + summary + ' nhưng không lưu được vào trình duyệt.', 'err');
+    };
+    reader.readAsText(file, 'UTF-8');
   }
 
   /* ---------- Tab 1: Tỷ lệ phân bổ tùy chỉnh ---------- */
   var SPLIT_INPUTS = { essential: 'splitEssential', flex: 'splitFlex', saving: 'splitSaving' };
 
-  /** Đọc 3 ô tỷ lệ: trả về giá trị từng nhóm (số nguyên 0-100) và tổng. */
   function readSplitInputs() {
     var values = {}, sum = 0;
     Object.keys(SPLIT_INPUTS).forEach(function (k) {
@@ -634,11 +1134,11 @@ var PRICE_SCALE = 1;
     return { values: values, sum: sum };
   }
 
-  /** Hiện tổng hiện tại và chỉ cho bấm "Áp dụng" khi tổng đúng 100%. */
   function updateSplitTotal() {
-    var ok = readSplitInputs().sum === 100;
+    var res = readSplitInputs();
+    var ok = res.sum === 100;
     var el = $('splitTotal');
-    el.textContent = ok ? 'Tổng: 100%' : 'Tổng: ' + readSplitInputs().sum + '%. Cần đúng 100% để áp dụng.';
+    el.textContent = ok ? 'Tổng: 100%' : 'Tổng: ' + res.sum + '%. Cần đúng 100% để áp dụng.';
     el.className = 'text-sm ' + (ok ? 'text-emerald-700' : 'text-amber-700');
     $('splitApply').disabled = !ok;
     $('splitApply').classList.toggle('opacity-50', !ok);
@@ -660,40 +1160,28 @@ var PRICE_SCALE = 1;
       e.preventDefault();
       if (!updateSplitTotal()) return;
       state.split = readSplitInputs().values;
-      saveState(); render();
+      saveState(); renderBudget();
     });
     $('splitReset').addEventListener('click', function () {
       state.split = Object.assign({}, DEFAULT_SPLIT);
-      fillSplitInputs(); saveState(); render();
+      fillSplitInputs(); saveState(); renderBudget();
     });
   }
 
-  /* ---------- Tab 2: Mục tiêu & lãi kép ---------- */
+  /* ---------- 7. Tab 2: Quản lý nhiều mục tiêu & lãi kép ---------- */
   var MAX_YEARS = 50;
   var goalChart = null;
+  var activeGoalId = state.goals.length ? state.goals[0].id : null;
+
+  function findGoal(id) {
+    return state.goals.find(function (g) { return g.id === id; }) || null;
+  }
 
   function parseRate(s) {
     var v = parseFloat(String(s).replace(',', '.'));
     return isFinite(v) && v >= 0 && v <= 100 ? v : NaN;
   }
 
-  /**
-   * Tính lãi kép khi gửi đều mỗi tháng cho đến khi chạm mục tiêu.
-   *
-   * Mỗi tháng: số dư mới = số dư cũ × (1 + lãi tháng) + tiền gửi
-   *  - lãi tháng = lãi năm / 100 / 12 (lãi ghép theo tháng)
-   *  - tiền gửi vào cuối tháng nên chưa sinh lãi trong chính tháng đó
-   * Giá trị được ghi vào các mảng ở cuối mỗi năm (và đúng tháng chạm mục tiêu)
-   * để vẽ biểu đồ. Dừng sớm khi đạt mục tiêu, tối đa MAX_YEARS năm.
-   *
-   * @param {number} monthly Số tiền tiết kiệm mỗi tháng (₫)
-   * @param {number} ratePct Lãi suất dự kiến (%/năm), từ 0 đến 100
-   * @param {number} target  Số tiền mục tiêu (₫)
-   * @returns {{labels: string[], assets: number[], deposits: number[],
-   *            reachedMonth: (number|null), balance: number, principal: number}}
-   *   labels: nhãn trục X; assets: tổng tài sản; deposits: tiền gốc đã nộp;
-   *   reachedMonth: tháng chạm mục tiêu (null nếu chưa đạt)
-   */
   function projectGrowth(monthly, ratePct, target) {
     var i = ratePct / 100 / 12;
     var balance = 0, principal = 0, reachedMonth = null;
@@ -709,8 +1197,10 @@ var PRICE_SCALE = 1;
       }
       if (hit) { reachedMonth = m; break; }
     }
-    return { labels: labels, assets: assets, deposits: deposits,
-             reachedMonth: reachedMonth, balance: balance, principal: principal };
+    return {
+      labels: labels, assets: assets, deposits: deposits,
+      reachedMonth: reachedMonth, balance: balance, principal: principal
+    };
   }
 
   function axisLabel(n) {
@@ -719,11 +1209,20 @@ var PRICE_SCALE = 1;
     return fmt.format(n);
   }
 
+  function clearGoalChart() {
+    $('goalChartWrap').classList.add('hidden');
+    $('goalChartEmpty').classList.remove('hidden');
+    if (goalChart) { goalChart.destroy(); goalChart = null; }
+  }
+
   function drawGoalChart(p, target) {
     if (typeof Chart === 'undefined') {
       $('goalError').textContent = 'Không tải được Chart.js. Kiểm tra kết nối mạng rồi tải lại trang.';
       return;
     }
+    $('goalChartWrap').classList.remove('hidden');
+    $('goalChartEmpty').classList.add('hidden');
+
     var targetLine = p.labels.map(function () { return target; });
     if (goalChart) {
       goalChart.data.labels = p.labels;
@@ -761,12 +1260,103 @@ var PRICE_SCALE = 1;
     });
   }
 
+  function renderGoalChips() {
+    var wrap = $('goalChips');
+    wrap.textContent = '';
+    $('goalCountLabel').textContent = '(' + state.goals.length + '/' + MAX_GOALS + ')';
+
+    if (!state.goals.length) {
+      var emptyNote = document.createElement('p');
+      emptyNote.className = 'text-xs text-navy-500';
+      emptyNote.textContent = 'Chưa có mục tiêu nào được lưu. Điền form bên dưới để tạo mục tiêu đầu tiên.';
+      wrap.appendChild(emptyNote);
+      return;
+    }
+
+    state.goals.forEach(function (g, idx) {
+      var isActive = g.id === activeGoalId;
+      var chip = document.createElement('div');
+      chip.className = 'inline-flex items-center rounded-full border text-sm transition-colors ' +
+        (isActive ? 'bg-navy-700 border-navy-700 text-white' : 'bg-navy-50 border-navy-200 text-navy-800 hover:bg-navy-100');
+
+      var selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'pl-3.5 pr-2 py-1.5 font-medium max-w-[200px] truncate';
+      selectBtn.textContent = g.name || ('Mục tiêu #' + (idx + 1));
+      selectBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      selectBtn.addEventListener('click', function () {
+        activeGoalId = g.id;
+        syncGoalFormFromActive();
+        renderGoalChips();
+        renderGoals();
+      });
+
+      var delChip = document.createElement('button');
+      delChip.type = 'button';
+      delChip.className = 'pr-2.5 pl-1 py-1.5 text-xs opacity-75 hover:opacity-100';
+      delChip.textContent = '×';
+      delChip.setAttribute('aria-label', 'Xóa mục tiêu ' + selectBtn.textContent);
+      delChip.addEventListener('click', function (e) {
+        e.stopPropagation();
+        deleteGoalById(g.id);
+      });
+
+      chip.appendChild(selectBtn);
+      chip.appendChild(delChip);
+      wrap.appendChild(chip);
+    });
+  }
+
+  function deleteGoalById(id) {
+    var g = findGoal(id);
+    if (!g) return;
+    var label = g.name || 'mục tiêu này';
+    if (!confirm('Xóa "' + label + '" khỏi danh sách mục tiêu?')) return;
+    state.goals = state.goals.filter(function (x) { return x.id !== id; });
+    if (activeGoalId === id) {
+      activeGoalId = state.goals.length ? state.goals[0].id : null;
+    }
+    saveState();
+    syncGoalFormFromActive();
+    renderGoalChips();
+    renderGoals();
+  }
+
+  function syncGoalFormFromActive() {
+    var g = findGoal(activeGoalId);
+    $('goalError').textContent = '';
+    $('goalMonthlyHint').textContent = '';
+    if (g) {
+      $('goalFormTitle').textContent = 'Chỉnh sửa mục tiêu';
+      $('goalSubmitBtn').textContent = 'Cập nhật mục tiêu';
+      $('deleteGoalBtn').classList.remove('hidden');
+      $('goalName').value = g.name;
+      $('goalTarget').value = g.target > 0 ? fmt.format(g.target) : '';
+      $('goalMonthly').value = g.monthly > 0 ? fmt.format(g.monthly) : '';
+      $('goalRate').value = String(g.rate).replace('.', ',');
+    } else {
+      $('goalFormTitle').textContent = 'Tạo mục tiêu mới';
+      $('goalSubmitBtn').textContent = 'Tính và lưu mục tiêu';
+      $('deleteGoalBtn').classList.add('hidden');
+      $('goalName').value = '';
+      $('goalTarget').value = '';
+      $('goalMonthly').value = '';
+      $('goalRate').value = '';
+    }
+  }
+
   function renderGoals() {
-    var g = state.goal;
-    if (!(g.target > 0 && g.monthly > 0 && isFinite(g.rate))) return;
+    var g = findGoal(activeGoalId);
+    if (!g || !(g.target > 0 && g.monthly > 0 && isFinite(g.rate))) {
+      $('goalTitle').textContent = 'Kết quả';
+      $('goalResult').textContent = 'Nhập thông tin bên trái để xem dự báo.';
+      $('goalStats').classList.add('hidden');
+      clearGoalChart();
+      return;
+    }
+
     var p = projectGrowth(g.monthly, g.rate, g.target);
-    var name = g.name || 'Mục tiêu của bạn';
-    $('goalTitle').textContent = name;
+    $('goalTitle').textContent = g.name || 'Mục tiêu của bạn';
 
     if (p.reachedMonth) {
       var y = Math.floor(p.reachedMonth / 12), mo = p.reachedMonth % 12;
@@ -779,10 +1369,9 @@ var PRICE_SCALE = 1;
     $('statInterest').textContent = money(Math.max(0, p.balance - p.principal));
     $('statTotal').textContent = money(p.balance);
     $('goalStats').classList.remove('hidden');
-    drawGoalChart(p, g.target);
+    if (activeTab === 'goals') drawGoalChart(p, g.target);
   }
 
-  // Chỉ vẽ/resize khi tab đang hiển thị để canvas có kích thước thật.
   function onGoalsShown() {
     requestAnimationFrame(function () {
       renderGoals();
@@ -804,11 +1393,38 @@ var PRICE_SCALE = 1;
     bindMoneyInput($('goalMonthly'));
     bindRateInput($('goalRate'));
 
-    var g = state.goal;
-    $('goalName').value = g.name;
-    if (g.target > 0) $('goalTarget').value = fmt.format(g.target);
-    if (g.monthly > 0) $('goalMonthly').value = fmt.format(g.monthly);
-    if (g.target > 0 || g.monthly > 0 || g.rate > 0) $('goalRate').value = String(g.rate).replace('.', ',');
+    syncGoalFormFromActive();
+    renderGoalChips();
+
+    $('newGoalBtn').addEventListener('click', function () {
+      if (state.goals.length >= MAX_GOALS) {
+        $('goalError').textContent = 'Đã đạt tối đa ' + MAX_GOALS + ' mục tiêu. Hãy xóa bớt trước khi thêm mới.';
+        return;
+      }
+      activeGoalId = null;
+      syncGoalFormFromActive();
+      renderGoalChips();
+      renderGoals();
+      $('goalName').focus();
+    });
+
+    $('deleteGoalBtn').addEventListener('click', function () {
+      if (activeGoalId) deleteGoalById(activeGoalId);
+    });
+
+    $('fillSavingBtn').addEventListener('click', function () {
+      var saving = monthTotals(selectedMonth).byGroup.saving;
+      var mLabel = formatMonthLabel(selectedMonth);
+      var hint = $('goalMonthlyHint');
+      if (saving > 0) {
+        $('goalMonthly').value = fmt.format(saving);
+        hint.className = 'text-xs text-emerald-700 mt-1 min-h-[1rem]';
+        hint.textContent = 'Đã điền ' + money(saving) + ' từ nhóm Tiết kiệm tháng ' + mLabel + '.';
+      } else {
+        hint.className = 'text-xs text-amber-700 mt-1 min-h-[1rem]';
+        hint.textContent = 'Tháng ' + mLabel + ' hiện chưa có khoản chi nào ở nhóm Tiết kiệm bên Tab Ngân sách.';
+      }
+    });
 
     $('goalForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -819,45 +1435,52 @@ var PRICE_SCALE = 1;
       if (target <= 0) { err.textContent = 'Nhập số tiền cần đạt lớn hơn 0.'; $('goalTarget').focus(); return; }
       if (monthly <= 0) { err.textContent = 'Nhập số tiền tiết kiệm mỗi tháng lớn hơn 0.'; $('goalMonthly').focus(); return; }
       if (isNaN(rate)) { err.textContent = 'Lãi suất phải là số từ 0 đến 100.'; $('goalRate').focus(); return; }
+
+      var existing = findGoal(activeGoalId);
+      if (!existing && state.goals.length >= MAX_GOALS) {
+        err.textContent = 'Đã đạt tối đa ' + MAX_GOALS + ' mục tiêu. Hãy xóa bớt trước khi thêm mới.';
+        return;
+      }
       err.textContent = '';
-      state.goal = { name: $('goalName').value.trim().slice(0, 40), target: target, monthly: monthly, rate: rate };
+
+      var name = $('goalName').value.trim().slice(0, 40);
+      if (existing) {
+        existing.name = name;
+        existing.target = target;
+        existing.monthly = monthly;
+        existing.rate = rate;
+      } else {
+        var created = { id: newId(), name: name, target: target, monthly: monthly, rate: rate };
+        state.goals.push(created);
+        activeGoalId = created.id;
+      }
       saveState();
+      syncGoalFormFromActive();
+      renderGoalChips();
       renderGoals();
     });
   }
 
-  /* ---------- Tab 3: Danh mục đầu tư ---------- */
-  var FETCH_TIMEOUT_MS = 8000;
+  /* ---------- 8. Tab 3: Danh mục đầu tư (Giữ nguyên logic API & xử lý lỗi Worker) ---------- */
+  var FETCH_TIMEOUT_MS = 20000; // đủ thời gian để Worker tự nhảy qua 3 nguồn dự phòng nếu 1 nguồn chậm
   var AUTO_REFRESH_MS = 5 * 60 * 1000;
-  var CONCURRENCY = 4;        // Số mã gọi API cùng lúc, tránh bị giới hạn request
+  var CONCURRENCY = 4;          // Số mã gọi API cùng lúc, tránh bị giới hạn request
   var lastFetchAt = 0;
   var fetching = false;
-  var pendingSyms = [];       // Mã thêm vào khi đang tải, sẽ tải ở lượt kế tiếp
-  var renderPending = false;  // Hoãn vẽ lại bảng khi người dùng đang gõ
-  var editing = {};           // { MÃ: true } hàng đang ở chế độ sửa (chỉ trong phiên)
-  var fetchFailed = {};       // { MÃ: true } lần lấy giá gần nhất thất bại => hiện ô nhập tay
-
-  /** Chuẩn hóa mã: viết hoa, chỉ nhận chữ/số, 2-10 ký tự. Trả '' nếu không hợp lệ. */
-  function normalizeSymbol(raw) {
-    var sym = String(raw || '').trim().toUpperCase();
-    return /^[A-Z0-9]{2,10}$/.test(sym) ? sym : '';
-  }
+  var pendingSyms = [];
+  var renderPending = false;
+  var editing = {};
+  var fetchFailed = {};
 
   function findStock(sym) {
     return state.stocks.find(function (x) { return x.symbol === sym; }) || null;
   }
 
-  /** URL thực tế để gọi: bọc qua CORS_PROXY (nếu có) vì trình duyệt không gọi thẳng được TCBS. */
   function buildRequestUrl(sym) {
     var target = PRICE_URL(sym);
     return CORS_PROXY ? CORS_PROXY + encodeURIComponent(target) : target;
   }
 
-  /**
-   * Tìm "giá hiện tại" trong JSON: ưu tiên các trường trong PRICE_KEYS ở cấp hiện tại,
-   * nếu không có thì tìm sâu vào các đối tượng con (tối đa 3 cấp, ví dụ { data: { price } }).
-   * @returns {number} Giá > 0, hoặc NaN nếu không tìm thấy
-   */
   function pickPrice(node, depth) {
     depth = depth || 0;
     if (!node || typeof node !== 'object' || depth > 3) return NaN;
@@ -876,22 +1499,18 @@ var PRICE_SCALE = 1;
     return NaN;
   }
 
-  /**
-   * Lấy giá hiện tại của MỘT mã từ API công khai của TCBS, DNSE, SSI.
-   * Luồng: fetch (qua CORS_PROXY, có timeout) -> bóc JSON (allorigins /get bọc kết quả trong
-   * { contents: "<chuỗi JSON>", status: {...} }) -> pickPrice() -> nhân PRICE_SCALE.
-   * Ném lỗi có mã để nơi gọi báo đúng nguyên nhân:
-   * TIMEOUT, NETWORK (mạng/CORS), RATE_LIMIT (429), HTTP_xxx, UPSTREAM_xxx, BAD_JSON, NO_DATA, NO_PRICE.
-   * @param {string} sym Mã cổ phiếu, ví dụ 'HPG'
-   * @returns {Promise<number>} Giá (₫)
-   */
   async function fetchOnePrice(sym) {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT_MS);
     try {
       var res = await fetch(buildRequestUrl(sym), { signal: ctrl.signal });
       if (res.status === 429) throw new Error('RATE_LIMIT');
-      if (!res.ok) throw new Error('HTTP_' + res.status);
+      if (!res.ok) {
+        var errBody = null;
+        try { errBody = await res.json(); } catch (_) {}
+        if (errBody && errBody.error) throw new Error(errBody.error);
+        throw new Error('HTTP_' + res.status);
+      }
       var data = await res.json();
 
       if (data && Object.prototype.hasOwnProperty.call(data, 'contents')) {
@@ -904,11 +1523,14 @@ var PRICE_SCALE = 1;
 
       var price = pickPrice(data, 0) * PRICE_SCALE;
       if (!isFinite(price) || price <= 0) {
-        // Giúp bạn chọn đúng tên trường: mở Console (F12) để xem API trả về những trường nào
         console.warn('Không thấy trường giá cho ' + sym + '. Các trường có trong phản hồi:', data && typeof data === 'object' ? Object.keys(data) : data);
         throw new Error('NO_PRICE');
       }
-      return Math.round(price);
+      return {
+        price: Math.round(price),
+        date: (data && typeof data.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.date)) ? data.date : '',
+        provider: (data && typeof data.source === 'string') ? data.source.slice(0, 20) : ''
+      };
     } catch (e) {
       if (e && e.name === 'AbortError') throw new Error('TIMEOUT');
       if (e instanceof SyntaxError) throw new Error('BAD_JSON');
@@ -925,13 +1547,6 @@ var PRICE_SCALE = 1;
     el.className = 'text-sm min-h-[1.25rem] ' + (tone === 'warn' ? 'text-amber-700' : tone === 'ok' ? 'text-emerald-700' : 'text-navy-600');
   }
 
-  /**
-   * Cập nhật giá cho các mã trong danh mục (hoặc chỉ các mã trong `only`).
-   * Lặp qua mảng mã đã lưu, gọi theo từng nhóm CONCURRENCY mã; mỗi mã có try/catch riêng
-   * nên một mã lỗi không ảnh hưởng mã khác. Mã thành công: ghi giá + nguồn 'api'.
-   * Mã lỗi: đánh dấu fetchFailed để bảng hiện ô nhập giá tay.
-   * @param {string[]} [only] Danh sách mã cần cập nhật; bỏ trống = toàn bộ danh mục
-   */
   async function fetchStockPrices(only) {
     var list = Array.isArray(only) ? only : state.stocks.map(function (x) { return x.symbol; });
     if (!list.length) { setStockStatus('Danh mục đang trống. Thêm mã cổ phiếu để bắt đầu.', 'info'); return; }
@@ -947,27 +1562,42 @@ var PRICE_SCALE = 1;
     for (var i = 0; i < list.length; i += CONCURRENCY) {
       var chunk = list.slice(i, i + CONCURRENCY);
       var results = await Promise.all(chunk.map(async function (sym) {
-        try { return { sym: sym, price: await fetchOnePrice(sym) }; }
+        try { return { sym: sym, info: await fetchOnePrice(sym) }; }
         catch (e) { return { sym: sym, err: (e && e.message) || 'UNKNOWN' }; }
       }));
       results.forEach(function (r) {
         var st = findStock(r.sym);
-        if (!st) return; // mã đã bị xóa trong lúc đang tải
-        if (r.price) { st.price = r.price; st.source = 'api'; delete fetchFailed[r.sym]; ok++; }
-        else { fetchFailed[r.sym] = true; failed.push(r.sym); reasons[r.err] = true; }
+        if (!st) return;
+        if (r.info && r.info.price) {
+          st.price = r.info.price;
+          st.source = 'api';
+          st.priceDate = r.info.date || '';
+          st.priceProvider = r.info.provider || '';
+          delete fetchFailed[r.sym];
+          ok++;
+        } else {
+          fetchFailed[r.sym] = true;
+          failed.push(r.sym);
+          reasons[r.err || 'UNKNOWN'] = true;
+        }
       });
     }
     saveState();
     renderStockTableSafe();
+    renderNetWorth();
 
+    var now = new Date();
+    var hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     if (failed.length) {
-      var why = reasons.RATE_LIMIT ? 'API đang giới hạn số request.' :
+      var why = reasons.SYMBOL_NOT_FOUND ? 'Không tìm thấy mã cổ phiếu.' :
+                reasons.UPSTREAM_TIMEOUT ? 'Các nguồn giá phản hồi quá chậm.' :
+                reasons.RATE_LIMIT ? 'API đang giới hạn số request.' :
                 reasons.TIMEOUT ? 'API phản hồi quá chậm.' :
                 reasons.NETWORK ? 'Không kết nối được (mạng hoặc bị chặn CORS).' :
                 reasons.NO_PRICE ? 'Dữ liệu trả về không có trường giá.' : 'API trả dữ liệu không dùng được.';
-      setStockStatus('Đã cập nhật ' + ok + '/' + list.length + ' mã. ' + why + ' Mã chưa có giá: ' + failed.join(', ') + '. Hãy nhập giá thị trường vào ô trong bảng.', 'warn');
+      setStockStatus('Đã cập nhật ' + ok + '/' + list.length + ' mã (lúc ' + hhmm + '). ' + why + ' Mã chưa có giá: ' + failed.join(', ') + '. Hãy nhập giá thị trường vào ô trong bảng.', 'warn');
     } else {
-      setStockStatus('Đã cập nhật giá ' + ok + ' mã.', 'ok');
+      setStockStatus('Đã cập nhật giá ' + ok + ' mã lúc ' + hhmm + '.', 'ok');
     }
     btn.disabled = false; btn.textContent = 'Cập nhật giá';
     fetching = false;
@@ -982,13 +1612,12 @@ var PRICE_SCALE = 1;
   function plClass(v) { return v > 0 ? 'text-emerald-700' : v < 0 ? 'text-red-600' : 'text-navy-800'; }
   function pctText(v) { return (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + '%'; }
 
-  /** Ô nhập số trong bảng (giá vốn, số lượng, giá tay): tự định dạng, chỉ nhận số. */
   function makeNumInput(label, sym, value, placeholder) {
     var inp = document.createElement('input');
     inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off';
     inp.placeholder = placeholder || '';
     inp.setAttribute('aria-label', label + ' ' + sym);
-    inp.className = 'w-full min-w-[96px] rounded-lg border border-navy-200 px-2.5 py-2 focus:border-navy-600';
+    inp.className = 'w-full min-w-[96px] rounded-lg border border-navy-200 px-2.5 py-2 focus:border-navy-600 tabular-nums';
     if (value > 0) inp.value = fmt.format(value);
     bindMoneyInput(inp);
     return inp;
@@ -1001,11 +1630,9 @@ var PRICE_SCALE = 1;
     return b;
   }
 
-  /** Dựng một hàng của bảng cho một mã (chế độ xem hoặc chế độ sửa). */
   function buildStockRow(s) {
     var isEdit = !!editing[s.symbol];
     var tr = document.createElement('tr');
-    // data-label: nhãn khi bảng chuyển thành thẻ trên điện thoại; data-col: để CSS bố trí lưới
     var cell = function (label, col, cls) {
       var td = document.createElement('td');
       td.className = cls;
@@ -1018,23 +1645,21 @@ var PRICE_SCALE = 1;
     var tdSym = cell('', 'sym', 'px-4 py-2 font-semibold');
     tdSym.textContent = s.symbol;
 
-    var tdAvg = cell('Giá vốn (₫)', '', 'px-2 py-2');
-    var tdQty = cell('Số lượng', '', 'px-2 py-2');
+    var tdAvg = cell('Giá vốn (₫)', '', 'px-2 py-2 tabular-nums');
+    var tdQty = cell('Số lượng', '', 'px-2 py-2 tabular-nums');
     var avgInp = null, qtyInp = null;
     if (isEdit) {
       avgInp = makeNumInput('Giá vốn', s.symbol, s.avg, '27.500');
       qtyInp = makeNumInput('Số lượng', s.symbol, s.qty, '100');
       tdAvg.appendChild(avgInp); tdQty.appendChild(qtyInp);
-      // Ghi ngay vào state khi gõ để dữ liệu không mất nếu bảng được vẽ lại
       avgInp.addEventListener('input', function () { s.avg = toNumber(avgInp.value); saveState(); });
-      qtyInp.addEventListener('input', function () { s.qty = toNumber(qtyInp.value); saveState(); });
+      qtyInp.addEventListener('input', function () { s.qty = toNumber(qtyInp.value); saveState(); renderNetWorth(); });
     } else {
       tdAvg.textContent = s.avg > 0 ? fmt.format(s.avg) : '–';
       tdQty.textContent = s.qty > 0 ? fmt.format(s.qty) : '–';
     }
 
-    // Giá hiện tại: hiện chữ khi đã có giá từ API/tay; hiện ô nhập tay khi lấy giá lỗi, chưa có giá, hoặc đang sửa
-    var tdPrice = cell('Giá hiện tại (₫)', '', 'px-2 py-2');
+    var tdPrice = cell('Giá hiện tại (₫)', '', 'px-2 py-2 tabular-nums');
     var priceInp = null;
     if (isEdit || fetchFailed[s.symbol] || s.price <= 0) {
       priceInp = makeNumInput('Giá thị trường', s.symbol, s.price, 'Nhập giá tay');
@@ -1044,26 +1669,38 @@ var PRICE_SCALE = 1;
         priceInp.addEventListener('change', function () {
           s.price = toNumber(priceInp.value);
           s.source = s.price > 0 ? 'manual' : '';
+          s.priceDate = '';
+          s.priceProvider = '';
           if (s.price > 0) delete fetchFailed[s.symbol];
-          saveState(); renderStockTable();
+          saveState(); renderStockTable(); renderNetWorth();
         });
       }
     } else {
       var priceText = document.createElement('span');
-      priceText.className = 'font-medium';
+      priceText.className = 'font-medium tabular-nums';
       priceText.textContent = fmt.format(s.price);
       tdPrice.appendChild(priceText);
     }
+
     var badge = document.createElement('span');
     badge.className = 'block text-xs text-navy-500 mt-0.5';
-    badge.textContent = s.source === 'api' ? 'Tự động' : s.source === 'manual' ? 'Nhập tay' : 'Chưa có giá';
+    var parts = [];
+    if (s.source === 'api') {
+      parts.push('Tự động');
+      if (s.priceDate) { var pd = s.priceDate.split('-'); parts.push(pd[2] + '/' + pd[1]); }
+      if (s.priceProvider) parts.push(s.priceProvider.toUpperCase());
+    } else if (s.source === 'manual') {
+      parts.push('Nhập tay');
+    } else {
+      parts.push('Chưa có giá');
+    }
+    badge.textContent = parts.join(' • ');
     tdPrice.appendChild(badge);
 
-    // % Lãi/Lỗ = (Giá hiện tại - Giá vốn) / Giá vốn x 100; xanh nếu lãi, đỏ nếu lỗ
-    var tdPL = cell('% Lãi/Lỗ', '', 'px-2 py-2');
+    var tdPL = cell('% Lãi/Lỗ', '', 'px-2 py-2 tabular-nums');
     if (s.price > 0 && s.avg > 0) {
       var pct = (s.price - s.avg) / s.avg * 100;
-      tdPL.className = 'px-2 py-2 ' + plClass(pct);
+      tdPL.className = 'px-2 py-2 tabular-nums ' + plClass(pct);
       var a = document.createElement('div'); a.className = 'font-semibold'; a.textContent = pctText(pct);
       tdPL.appendChild(a);
       if (s.qty > 0) {
@@ -1073,7 +1710,7 @@ var PRICE_SCALE = 1;
         tdPL.appendChild(b);
       }
     } else {
-      tdPL.className = 'px-2 py-2 text-navy-500';
+      tdPL.className = 'px-2 py-2 text-navy-500 tabular-nums';
       tdPL.textContent = '–';
     }
 
@@ -1085,18 +1722,18 @@ var PRICE_SCALE = 1;
       if (!confirm('Xóa ' + s.symbol + ' khỏi danh mục?')) return;
       state.stocks = state.stocks.filter(function (x) { return x.symbol !== s.symbol; });
       delete editing[s.symbol]; delete fetchFailed[s.symbol];
-      saveState(); renderStockTable();
+      saveState(); renderStockTable(); renderNetWorth();
     });
     if (isEdit) {
       var save = makeBtn('Lưu', 'bg-navy-700 hover:bg-navy-800 text-white');
       save.addEventListener('click', function () {
         if (priceInp) {
           var np = toNumber(priceInp.value);
-          if (np !== s.price) { s.price = np; s.source = np > 0 ? 'manual' : ''; }
+          if (np !== s.price) { s.price = np; s.source = np > 0 ? 'manual' : ''; s.priceDate = ''; s.priceProvider = ''; }
           if (np > 0) delete fetchFailed[s.symbol];
         }
         delete editing[s.symbol];
-        saveState(); renderStockTable();
+        saveState(); renderStockTable(); renderNetWorth();
       });
       [avgInp, qtyInp, priceInp].forEach(function (inp) {
         if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save.click(); });
@@ -1113,10 +1750,9 @@ var PRICE_SCALE = 1;
     return tr;
   }
 
-  /** Vẽ lại toàn bộ bảng và dòng tổng từ state.stocks. */
   function renderStockTable() {
     var body = $('stockBody');
-    body.innerHTML = '';
+    body.textContent = '';
     $('stockEmpty').classList.toggle('hidden', state.stocks.length > 0);
     $('stockTableWrap').classList.toggle('hidden', state.stocks.length === 0);
 
@@ -1133,19 +1769,20 @@ var PRICE_SCALE = 1;
     var box = $('totPL');
     if (costPriced > 0) {
       var tp = (totValue - costPriced) / costPriced * 100;
-      box.className = 'px-2 py-3 ' + plClass(tp);
+      box.className = 'px-2 py-3 tabular-nums ' + plClass(tp);
       box.textContent = pctText(tp);
-    } else { box.className = 'px-2 py-3 text-navy-500'; box.textContent = '–'; }
+    } else {
+      box.className = 'px-2 py-3 text-navy-500 tabular-nums';
+      box.textContent = '–';
+    }
   }
 
-  /** Như renderStockTable nhưng hoãn nếu người dùng đang gõ trong bảng (tránh mất con trỏ). */
   function renderStockTableSafe() {
     var a = document.activeElement;
     if (a && a.tagName === 'INPUT' && $('stockBody').contains(a)) { renderPending = true; return; }
     renderStockTable();
   }
 
-  /** Thêm mã mới vào mảng danh mục, lưu localStorage, mở sẵn chế độ nhập giá vốn/số lượng rồi lấy giá mã đó. */
   function addSymbol(raw) {
     var err = $('stockAddError');
     var sym = normalizeSymbol(raw);
@@ -1153,15 +1790,15 @@ var PRICE_SCALE = 1;
     if (findStock(sym)) { err.textContent = sym + ' đã có trong danh mục.'; return; }
     if (state.stocks.length >= MAX_SYMBOLS) { err.textContent = 'Danh mục tối đa ' + MAX_SYMBOLS + ' mã. Hãy xóa bớt trước khi thêm.'; return; }
     err.textContent = '';
-    state.stocks.push({ symbol: sym, avg: 0, qty: 0, price: 0, source: '' });
+    state.stocks.push({ symbol: sym, avg: 0, qty: 0, price: 0, source: '', priceDate: '', priceProvider: '' });
     editing[sym] = true;
     saveState();
     $('symbolInput').value = '';
     renderStockTable();
+    renderNetWorth();
     fetchStockPrices([sym]);
   }
 
-  // Tự cập nhật giá khi mở tab nếu lần trước đã quá AUTO_REFRESH_MS
   function onStocksShown() {
     if (state.stocks.length && Date.now() - lastFetchAt > AUTO_REFRESH_MS) fetchStockPrices();
   }
@@ -1175,7 +1812,6 @@ var PRICE_SCALE = 1;
       this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
     });
     $('refreshPrices').addEventListener('click', function () { fetchStockPrices(); });
-    // Vẽ lại bảng đang bị hoãn sau khi người dùng rời khỏi ô nhập (trừ khi chỉ chuyển sang ô khác trong bảng)
     $('stockBody').addEventListener('focusout', function () {
       setTimeout(function () {
         var a = document.activeElement;
@@ -1186,7 +1822,7 @@ var PRICE_SCALE = 1;
     renderStockTable();
   }
 
-  /* ---------- Sự kiện ---------- */
+  /* ---------- 9. Khởi tạo ---------- */
   function init() {
     buildNav();
     showTab('budget');
@@ -1196,8 +1832,18 @@ var PRICE_SCALE = 1;
 
     bindMoneyInput($('openingInput'));
     bindMoneyInput($('amountInput'));
+
+    // Khởi tạo bộ lọc tháng mặc định = tháng hiện tại
+    $('monthPicker').value = selectedMonth;
     $('dateInput').value = todayISO();
-    if (state.opening > 0) $('openingInput').value = fmt.format(state.opening);
+    syncOpeningInput();
+
+    $('prevMonthBtn').addEventListener('click', function () { setSelectedMonth(shiftMonth(selectedMonth, -1)); });
+    $('nextMonthBtn').addEventListener('click', function () { setSelectedMonth(shiftMonth(selectedMonth, 1)); });
+    $('monthPicker').addEventListener('change', function () {
+      if (MONTH_RE.test(this.value)) setSelectedMonth(this.value);
+      else this.value = selectedMonth;
+    });
 
     document.querySelectorAll('.typeBtn').forEach(function (b) {
       b.addEventListener('click', function () { setType(b.dataset.type); });
@@ -1206,40 +1852,88 @@ var PRICE_SCALE = 1;
 
     $('openingForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      state.opening = toNumber($('openingInput').value);
-      if (saveState()) { showError(''); }
-      render();
+      var val = toNumber($('openingInput').value);
+      if (val > 0) state.openingByMonth[selectedMonth] = val;
+      else delete state.openingByMonth[selectedMonth];
+      if (saveState()) showError('');
+      renderBudget();
+      renderNetWorth();
     });
+
+    $('txCancelEdit').addEventListener('click', cancelEditTx);
 
     $('txForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var amount = toNumber($('amountInput').value);
       var date = $('dateInput').value;
       if (amount <= 0) { showError('Nhập số tiền lớn hơn 0.'); $('amountInput').focus(); return; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showError('Chọn ngày hợp lệ.'); return; }
+      if (!DATE_RE.test(date)) { showError('Chọn ngày hợp lệ.'); return; }
 
-      state.transactions.push({
-        id: newId(),
-        type: currentType,
-        amount: amount,
-        group: currentType === 'expense' ? $('groupSelect').value : null,
-        note: $('noteInput').value.trim().slice(0, 80),
-        date: date
-      });
-      if (saveState()) { showError(''); }
-      $('amountInput').value = '';
-      $('noteInput').value = '';
-      $('amountInput').focus();
-      render();
+      var txMonth = date.slice(0, 7);
+      var groupVal = currentType === 'expense' ? $('groupSelect').value : null;
+      var noteVal = $('noteInput').value.trim().slice(0, 80);
+
+      if (editingTxId) {
+        var targetTx = state.transactions.find(function (x) { return x.id === editingTxId; });
+        if (targetTx) {
+          targetTx.type = currentType;
+          targetTx.amount = amount;
+          targetTx.group = groupVal;
+          targetTx.note = noteVal;
+          targetTx.date = date;
+        }
+        cancelEditTx();
+        if (txMonth !== selectedMonth) {
+          selectedMonth = txMonth;
+          $('monthPicker').value = txMonth;
+          syncOpeningInput();
+          $('dateInput').value = defaultDateForMonth(txMonth);
+        }
+      } else {
+        state.transactions.push({
+          id: newId(),
+          type: currentType,
+          amount: amount,
+          group: groupVal,
+          note: noteVal,
+          date: date
+        });
+        $('amountInput').value = '';
+        $('noteInput').value = '';
+        if (txMonth !== selectedMonth) {
+          selectedMonth = txMonth;
+          $('monthPicker').value = txMonth;
+          syncOpeningInput();
+        }
+        $('amountInput').focus();
+      }
+
+      if (saveState()) showError('');
+      renderBudget();
+      renderNetWorth();
     });
 
     $('clearAll').addEventListener('click', function () {
-      if (!confirm('Xóa toàn bộ lịch sử thu/chi? Thao tác này không thể hoàn tác.')) return;
-      state.transactions = [];
-      saveState(); render();
+      var mLabel = formatMonthLabel(selectedMonth);
+      if (!confirm('Xóa toàn bộ giao dịch trong tháng ' + mLabel + '? Thao tác này không thể hoàn tác.')) return;
+      state.transactions = state.transactions.filter(function (t) { return t.date.slice(0, 7) !== selectedMonth; });
+      if (editingTxId && !state.transactions.some(function (t) { return t.id === editingTxId; })) cancelEditTx();
+      saveState();
+      renderBudget();
+      renderNetWorth();
     });
 
-    render();
+    $('exportCsvBtn').addEventListener('click', exportCsv);
+    $('exportJsonBtn').addEventListener('click', exportJsonBackup);
+    $('importJsonBtn').addEventListener('click', function () { $('importJsonInput').click(); });
+    $('importJsonInput').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      handleJsonImport(file);
+    });
+
+    renderBudget();
+    renderNetWorth();
   }
 
   init();
