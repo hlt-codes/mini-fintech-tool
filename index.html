@@ -1,394 +1,760 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1a3a">
-<title>Quản lý tài chính</title>
+<meta name="theme-color" content="#0c0e12" id="metaThemeColor">
+<title>Quản lý tài chính cá nhân</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* Khôi phục theme sớm trước khi render để tránh chớp sáng/tối */
+(function () {
+  try {
+    var saved = localStorage.getItem('sfin_theme_v1');
+    var isDark = saved ? saved === 'dark' : true;
+    document.documentElement.classList.toggle('dark', isDark);
+    var meta = document.getElementById('metaThemeColor');
+    if (meta) meta.setAttribute('content', isDark ? '#0c0e12' : '#f4f6fa');
+  } catch (e) {}
+})();
+</script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
+/* Dùng rgb(... / <alpha-value>) để Tailwind v3 sinh đúng các class độ mờ (/10, /30, /70, /95...) */
 tailwind.config = {
-  theme: { extend: {
-    fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'] },
-    colors: { navy: { 50:'#f1f4fa', 100:'#e1e7f3', 200:'#c3cfe6', 500:'#3a5a9b', 600:'#274582', 700:'#1b3366', 800:'#13264d', 900:'#0b1a3a' } }
-  } }
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'] },
+      colors: {
+        app:    'rgb(var(--bg-app-rgb) / <alpha-value>)',
+        card:   'rgb(var(--bg-card-rgb) / <alpha-value>)',
+        subtle: 'rgb(var(--bg-subtle-rgb) / <alpha-value>)',
+        line:   'rgb(var(--border-rgb) / <alpha-value>)',
+        main:   'rgb(var(--text-main-rgb) / <alpha-value>)',
+        muted:  'rgb(var(--text-muted-rgb) / <alpha-value>)',
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+        gain:   'rgb(var(--gain-rgb) / <alpha-value>)',
+        loss:   'rgb(var(--loss-rgb) / <alpha-value>)',
+        flat:   'rgb(var(--flat-rgb) / <alpha-value>)'
+      }
+    }
+  }
 };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  input, select { font-size: 16px; }
+  /* Biến màu semantic: Chế độ Sáng (Light Mode) */
+  :root {
+    --bg-app: #f4f6fa;
+    --bg-card: #ffffff;
+    --bg-subtle: #edf1f7;
+    --border: #d8e0ec;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --gain: #059669;
+    --loss: #e11d48;
+    --flat: #d97706;
+    --ring-cash: #6366f1;
+    --ring-stock: #d946ef;
 
+    --bg-app-rgb: 244 246 250;
+    --bg-card-rgb: 255 255 255;
+    --bg-subtle-rgb: 237 241 247;
+    --border-rgb: 216 224 236;
+    --text-main-rgb: 15 23 42;
+    --text-muted-rgb: 100 116 139;
+    --accent-rgb: 37 99 235;
+    --gain-rgb: 5 150 105;
+    --loss-rgb: 225 29 72;
+    --flat-rgb: 217 119 6;
+    color-scheme: light;
+  }
+
+  /* Biến màu semantic: Chế độ Tối mặc định kiểu terminal tài chính (Dark Mode) */
+  html.dark {
+    --bg-app: #0c0e12;
+    --bg-card: #161920;
+    --bg-subtle: #1e232d;
+    --border: #2a303d;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --gain: #10b981;
+    --loss: #f43f5e;
+    --flat: #f59e0b;
+    --ring-cash: #a5b4fc;
+    --ring-stock: #f0abfc;
+
+    --bg-app-rgb: 12 14 18;
+    --bg-card-rgb: 22 25 32;
+    --bg-subtle-rgb: 30 35 45;
+    --border-rgb: 42 48 61;
+    --text-main-rgb: 241 245 249;
+    --text-muted-rgb: 148 163 184;
+    --accent-rgb: 59 130 246;
+    --gain-rgb: 16 185 129;
+    --loss-rgb: 244 63 94;
+    --flat-rgb: 245 158 11;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-main);
+  }
+
+  /* Cỡ chữ input gọn 14px trên desktop; nâng lên 16px riêng trên mobile để chống auto-zoom iOS */
+  input, select {
+    font-size: 14px;
+    background-color: var(--bg-subtle);
+    color: var(--text-main);
+    border-color: var(--border);
+  }
+  @media (max-width: 767px) {
+    input, select { font-size: 16px; }
+  }
+
+  /* Bảng cổ phiếu chuyển sang dạng thẻ xếp dọc gọn đẹp trên mobile */
   @media (max-width: 767px) {
     .stock-table, .stock-table tbody, .stock-table tfoot, .stock-table tr, .stock-table td { display: block; }
     .stock-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    .stock-table tbody tr, .stock-table tfoot tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px 16px; }
-    .stock-table td { padding: 0 !important; text-align: left !important; }
-    .stock-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 12px; font-weight: 400; color: #3a5a9b; }
-    .stock-table td[data-col="sym"], .stock-table td[data-col="act"],
-    .stock-table td[data-col="totTitle"], .stock-table td[data-col="totPL"] { grid-column: 1 / -1; }
+    .stock-table tbody tr, .stock-table tfoot tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+      padding: 14px 16px;
+    }
+    .stock-table td { padding: 0 !important; text-align: left !important; white-space: normal !important; }
+    .stock-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .stock-table td[data-col="sym"],
+    .stock-table td[data-col="weight"],
+    .stock-table td[data-col="act"],
+    .stock-table td[data-col="totTitle"],
+    .stock-table td[data-col="totPL"] { grid-column: 1 / -1; }
     .stock-table td[data-col="totEmpty"] { display: none; }
     .stock-table td[data-col="sym"] { font-size: 16px; }
   }
-  .bar { transition: width .4s ease, background-color .3s ease; }
-  :focus-visible { outline: 2px solid #274582; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+
+  .card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .btn-primary {
+    background-color: var(--accent);
+    color: #ffffff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+  .btn-ghost {
+    background-color: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--bg-subtle);
+  }
+
+  .bar { transition: width .35s ease, background-color .25s ease; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  .spin-icon { animation: spinSlow .85s linear infinite; }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(10px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .toast-item { animation: toastIn .2s ease-out; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar, .spin-icon, .toast-item { transition: none; animation: none; }
+  }
 </style>
 </head>
-<body class="bg-navy-50 font-sans text-navy-900 antialiased">
+<body class="font-sans antialiased min-h-screen selection:bg-blue-500/30">
 
-<aside class="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col bg-navy-900 text-white p-5">
-  <div class="mb-8">
-    <p class="text-lg font-bold">Quỹ Sinh viên</p>
-    <p class="text-xs text-navy-200">Quản lý tiền theo tỷ lệ của riêng bạn</p>
+<!-- SIDEBAR DESKTOP -->
+<aside class="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col bg-card border-r border-line p-4 z-30">
+  <div class="px-2 pt-1 pb-6 border-b border-line">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-white font-bold text-sm shrink-0">S</div>
+      <div class="min-w-0">
+        <p class="text-sm font-bold tracking-tight truncate">SFin Terminal</p>
+        <p class="text-[11px] text-muted truncate">Tài chính & Danh mục cá nhân</p>
+      </div>
+    </div>
   </div>
-  <nav class="flex flex-col gap-1" id="sideNav"></nav>
+
+  <nav class="flex flex-col gap-1 mt-4 flex-1" id="sideNav" aria-label="Điều hướng chính"></nav>
+
+  <!-- Công cụ nhanh trong sidebar -->
+  <div class="pt-4 mt-4 border-t border-line space-y-2">
+    <button type="button" data-action="demo"
+      class="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium btn-ghost transition-colors">
+      <svg class="w-4 h-4 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l2.2 4.6L19 9.8l-4.8 2.2L12 16.6l-2.2-4.6L5 9.8l4.8-2.2L12 3z"/>
+      </svg>
+      <span>Dùng thử dữ liệu mẫu</span>
+    </button>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" data-action="toggle-mask"
+        class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium btn-ghost transition-colors"
+        aria-label="Ẩn hoặc hiện số dư">
+        <span data-mask-icon class="inline-flex"></span>
+        <span data-mask-label>Ẩn số</span>
+      </button>
+      <button type="button" data-action="toggle-theme"
+        class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium btn-ghost transition-colors"
+        aria-label="Chuyển giao diện Sáng hoặc Tối">
+        <span data-theme-icon class="inline-flex"></span>
+        <span data-theme-label>Sáng</span>
+      </button>
+    </div>
+  </div>
 </aside>
 
-<nav class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-navy-100 grid grid-cols-3" id="bottomNav" style="padding-bottom: env(safe-area-inset-bottom, 0px)"></nav>
-
-<main class="md:ml-60 px-4 py-6 pb-28 md:pb-10 md:px-10 max-w-5xl">
-
-  <div id="storageBanner" class="hidden mb-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-sm px-4 py-3" role="alert">
-    Không lưu được dữ liệu vào trình duyệt. Hãy tắt chế độ riêng tư hoặc giải phóng dung lượng, nếu không dữ liệu sẽ mất khi đóng trang.
+<!-- TOOLBAR GỌN ĐẦU TRANG MOBILE -->
+<header class="md:hidden sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line px-3.5 py-2.5 flex items-center justify-between gap-2">
+  <div class="flex items-center gap-2 min-w-0">
+    <div class="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-white font-bold text-xs shrink-0">S</div>
+    <span class="text-sm font-bold truncate">SFin Terminal</span>
   </div>
+  <div class="flex items-center gap-1.5 shrink-0">
+    <button type="button" data-action="demo"
+      class="rounded-lg px-2.5 py-1.5 text-xs font-medium btn-ghost">Dữ liệu mẫu</button>
+    <button type="button" data-action="toggle-mask"
+      class="w-8 h-8 rounded-lg btn-ghost flex items-center justify-center" aria-label="Ẩn hoặc hiện số dư">
+      <span data-mask-icon class="inline-flex"></span>
+    </button>
+    <button type="button" data-action="toggle-theme"
+      class="w-8 h-8 rounded-lg btn-ghost flex items-center justify-center" aria-label="Chuyển giao diện Sáng hoặc Tối">
+      <span data-theme-icon class="inline-flex"></span>
+    </button>
+  </div>
+</header>
 
-  <!-- THANH TỔNG TÀI SẢN RÒNG LIÊN KẾT TAB 1 & TAB 3 -->
-  <section aria-label="Tổng tài sản ròng đang theo dõi" class="mb-6 rounded-xl bg-navy-900 text-white px-5 py-4 shadow-sm">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <p class="text-xs uppercase tracking-wide text-navy-200">Tổng tài sản ròng đang theo dõi</p>
-        <p id="nwTotal" class="text-2xl sm:text-3xl font-bold mt-0.5 tabular-nums">0 ₫</p>
-      </div>
-      <div class="grid grid-cols-2 gap-4 sm:gap-6 text-sm border-t sm:border-t-0 border-navy-700 pt-3 sm:pt-0">
-        <div>
-          <p id="nwCashLabel" class="text-xs text-navy-200">Tiền mặt tháng này</p>
-          <p id="nwCash" class="font-semibold mt-0.5 tabular-nums">0 ₫</p>
-        </div>
-        <div>
-          <p class="text-xs text-navy-200">Giá trị cổ phiếu</p>
-          <p id="nwStocks" class="font-semibold mt-0.5 tabular-nums">0 ₫</p>
-        </div>
-      </div>
-    </div>
-  </section>
+<!-- BOTTOM NAV MOBILE -->
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur border-t border-line grid grid-cols-3"
+  id="bottomNav" aria-label="Điều hướng di động" style="padding-bottom: env(safe-area-inset-bottom, 0px)"></nav>
 
-  <!-- TAB 1: NGÂN SÁCH -->
-  <section id="tab-budget" class="space-y-6">
-    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold">Ngân sách</h1>
-        <p class="text-sm text-navy-500">Theo dõi thu chi, số dư và phân bổ từng tháng riêng biệt.</p>
-      </div>
-      <!-- Bộ lọc Tháng/Năm -->
-      <div class="inline-flex items-center gap-1.5 bg-white border border-navy-200 rounded-xl p-1 self-start sm:self-auto">
-        <button id="prevMonthBtn" type="button" aria-label="Tháng trước"
-          class="w-9 h-9 rounded-lg hover:bg-navy-50 text-navy-700 text-lg font-semibold flex items-center justify-center">‹</button>
-        <label for="monthPicker" class="sr-only">Chọn tháng và năm</label>
-        <input id="monthPicker" type="month"
-          class="rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-navy-900 focus:outline-none">
-        <button id="nextMonthBtn" type="button" aria-label="Tháng sau"
-          class="w-9 h-9 rounded-lg hover:bg-navy-50 text-navy-700 text-lg font-semibold flex items-center justify-center">›</button>
-      </div>
-    </header>
+<!-- NỘI DUNG CHÍNH (căn giữa max-w-6xl mx-auto) -->
+<main class="md:ml-60 px-4 py-5 pb-24 md:pb-10 md:px-8">
+  <div class="max-w-6xl mx-auto space-y-5">
 
-    <!-- Tổng quan theo tháng -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="col-span-2 lg:col-span-1 bg-navy-800 text-white rounded-xl p-4">
-        <p id="sumBalanceLabel" class="text-xs text-navy-200">Số dư tháng</p>
-        <p id="sumBalance" class="text-2xl font-bold mt-1 tabular-nums">0 ₫</p>
-      </div>
-      <div class="bg-white rounded-xl p-4 border border-navy-100">
-        <p class="text-xs text-navy-500">Tổng thu</p>
-        <p id="sumIncome" class="text-lg font-semibold mt-1 text-emerald-700 tabular-nums">0 ₫</p>
-      </div>
-      <div class="bg-white rounded-xl p-4 border border-navy-100">
-        <p class="text-xs text-navy-500">Tổng chi</p>
-        <p id="sumExpense" class="text-lg font-semibold mt-1 text-navy-800 tabular-nums">0 ₫</p>
-      </div>
-      <div class="col-span-2 lg:col-span-1 bg-white rounded-xl p-4 border border-navy-100">
-        <p class="text-xs text-navy-500">Ngân sách để phân bổ</p>
-        <p id="sumPool" class="text-lg font-semibold mt-1 tabular-nums">0 ₫</p>
-      </div>
+    <div id="storageBanner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-700 dark:text-amber-400 text-sm px-4 py-3" role="alert">
+      Không lưu được dữ liệu vào trình duyệt. Hãy tắt chế độ riêng tư hoặc giải phóng dung lượng, nếu không dữ liệu sẽ mất khi đóng trang.
     </div>
 
-    <div class="grid lg:grid-cols-5 gap-6">
-      <!-- Cột trái: form -->
-      <div class="lg:col-span-2 space-y-6">
-        <form id="openingForm" class="bg-white rounded-xl p-5 border border-navy-100 space-y-3" novalidate>
-          <h2 id="openingTitle" class="font-semibold">Số dư đầu tháng</h2>
+    <!-- THANH TỔNG TÀI SẢN RÒNG LIÊN KẾT TAB 1 & TAB 3 -->
+    <section aria-label="Tổng tài sản ròng đang theo dõi"
+      class="card rounded-xl px-5 py-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-start justify-between sm:justify-start gap-3">
           <div>
-            <label for="openingInput" class="block text-sm text-navy-600 mb-1">Số tiền (₫)</label>
-            <input id="openingInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 5.000.000"
-              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
+            <div class="flex items-center gap-2">
+              <p class="text-[11px] font-medium uppercase tracking-wider text-muted">Tổng tài sản ròng đang theo dõi</p>
+              <button type="button" data-action="toggle-mask"
+                class="text-muted hover:text-main transition-colors p-0.5 rounded"
+                aria-label="Ẩn hoặc hiện số dư">
+                <span data-mask-icon class="inline-flex"></span>
+              </button>
+            </div>
+            <p id="nwTotal" class="text-2xl sm:text-3xl font-bold mt-0.5 tabular-nums tracking-tight">0 ₫</p>
           </div>
-          <button type="submit" class="w-full rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Lưu số dư</button>
+        </div>
+        <div class="grid grid-cols-2 gap-4 sm:gap-8 text-sm border-t sm:border-t-0 border-line pt-3 sm:pt-0">
+          <div>
+            <p id="nwCashLabel" class="text-xs text-muted">Tiền mặt tháng này</p>
+            <p id="nwCash" class="font-semibold mt-0.5 tabular-nums">0 ₫</p>
+          </div>
+          <div>
+            <p class="text-xs text-muted">Giá trị cổ phiếu</p>
+            <p id="nwStocks" class="font-semibold mt-0.5 tabular-nums">0 ₫</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 1: NGÂN SÁCH
+    ======================================================= -->
+    <section id="tab-budget" class="space-y-5">
+      <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Ngân sách</h1>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">Theo dõi thu chi, số dư và phân bổ từng tháng riêng biệt.</p>
+        </div>
+        <!-- Bộ lọc Tháng/Năm -->
+        <div class="inline-flex items-center gap-1 card rounded-xl p-1 self-start sm:self-auto">
+          <button id="prevMonthBtn" type="button" aria-label="Tháng trước"
+            class="w-8 h-8 rounded-lg hover:bg-subtle text-main text-lg font-semibold flex items-center justify-center transition-colors">‹</button>
+          <label for="monthPicker" class="sr-only">Chọn tháng và năm</label>
+          <input id="monthPicker" type="month"
+            class="rounded-lg border-0 !bg-transparent px-2 py-1 text-sm font-medium focus:outline-none">
+          <button id="nextMonthBtn" type="button" aria-label="Tháng sau"
+            class="w-8 h-8 rounded-lg hover:bg-subtle text-main text-lg font-semibold flex items-center justify-center transition-colors">›</button>
+        </div>
+      </header>
+
+      <!-- Tổng quan theo tháng -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="col-span-2 lg:col-span-1 rounded-xl p-4 bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-sm">
+          <p id="sumBalanceLabel" class="text-xs text-blue-100">Số dư tháng</p>
+          <p id="sumBalance" class="text-2xl font-bold mt-1 tabular-nums">0 ₫</p>
+        </div>
+        <div class="card rounded-xl p-4">
+          <p class="text-xs text-muted">Tổng thu</p>
+          <p id="sumIncome" class="text-lg font-semibold mt-1 text-gain tabular-nums">0 ₫</p>
+        </div>
+        <div class="card rounded-xl p-4">
+          <p class="text-xs text-muted">Tổng chi</p>
+          <p id="sumExpense" class="text-lg font-semibold mt-1 text-loss tabular-nums">0 ₫</p>
+        </div>
+        <div class="col-span-2 lg:col-span-1 card rounded-xl p-4">
+          <p class="text-xs text-muted">Ngân sách để phân bổ</p>
+          <p id="sumPool" class="text-lg font-semibold mt-1 tabular-nums">0 ₫</p>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-5 gap-5">
+        <!-- Cột trái: form -->
+        <div class="lg:col-span-2 space-y-5">
+          <form id="openingForm" class="card rounded-xl p-5 space-y-3" novalidate>
+            <h2 id="openingTitle" class="font-semibold text-sm">Số dư đầu tháng</h2>
+            <div>
+              <label for="openingInput" class="block text-xs text-muted mb-1.5">Số tiền (₫)</label>
+              <input id="openingInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 5.000.000"
+                class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+            </div>
+            <button type="submit" class="w-full rounded-lg btn-primary text-sm font-medium py-2.5 transition-colors">Lưu số dư</button>
+          </form>
+
+          <form id="txForm" class="card rounded-xl p-5 space-y-3 transition-colors" novalidate>
+            <h2 id="txFormTitle" class="font-semibold text-sm">Thêm khoản thu / chi</h2>
+            <div class="grid grid-cols-2 gap-1 p-1 bg-subtle rounded-lg border border-line" role="group" aria-label="Loại giao dịch">
+              <button type="button" data-type="expense" class="typeBtn rounded-md py-1.5 text-sm font-medium transition-colors">Chi</button>
+              <button type="button" data-type="income" class="typeBtn rounded-md py-1.5 text-sm font-medium transition-colors">Thu</button>
+            </div>
+            <div>
+              <label for="amountInput" class="block text-xs text-muted mb-1.5">Số tiền (₫)</label>
+              <input id="amountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 45.000"
+                class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+            </div>
+            <div id="groupWrap">
+              <label for="groupSelect" class="block text-xs text-muted mb-1.5">Nhóm chi tiêu</label>
+              <select id="groupSelect" class="w-full rounded-lg border px-3 py-2 focus:border-accent">
+                <option value="essential">Thiết yếu (ăn uống, trọ, đi lại, học phí)</option>
+                <option value="flex">Linh hoạt (cà phê, giải trí, mua sắm)</option>
+                <option value="saving">Tiết kiệm (quỹ dự phòng, đầu tư)</option>
+              </select>
+            </div>
+            <div>
+              <label for="noteInput" class="block text-xs text-muted mb-1.5">Ghi chú</label>
+              <input id="noteInput" type="text" maxlength="80" placeholder="Ví dụ: Cơm trưa"
+                class="w-full rounded-lg border px-3 py-2 focus:border-accent">
+            </div>
+            <div>
+              <label for="dateInput" class="block text-xs text-muted mb-1.5">Ngày</label>
+              <input id="dateInput" type="date" class="w-full rounded-lg border px-3 py-2 focus:border-accent">
+            </div>
+            <p id="formError" class="hidden text-xs text-loss font-medium" role="alert"></p>
+            <div class="flex gap-2 pt-1">
+              <button id="txSubmitBtn" type="submit" class="flex-1 rounded-lg btn-primary text-sm font-medium py-2.5 transition-colors">Thêm giao dịch</button>
+              <button id="txCancelEdit" type="button" class="hidden rounded-lg btn-ghost text-sm font-medium px-4 py-2.5 transition-colors">Hủy</button>
+            </div>
+          </form>
+
+          <!-- Xuất CSV & Sao lưu / Khôi phục JSON -->
+          <div class="card rounded-xl p-5 space-y-3">
+            <div>
+              <h2 class="font-semibold text-sm">Dữ liệu & Sao lưu</h2>
+              <p class="text-xs text-muted mt-0.5">Xuất giao dịch ra Excel hoặc sao lưu toàn bộ 3 tab sang file JSON.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportCsvBtn" type="button" class="rounded-lg btn-ghost px-3.5 py-2 text-xs font-medium transition-colors">Xuất CSV</button>
+              <button id="exportJsonBtn" type="button" class="rounded-lg btn-ghost px-3.5 py-2 text-xs font-medium transition-colors">Sao lưu JSON</button>
+              <button id="importJsonBtn" type="button" class="rounded-lg bg-subtle border border-line hover:border-accent px-3.5 py-2 text-xs font-medium transition-colors">Khôi phục JSON</button>
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden">
+            </div>
+            <p id="backupStatus" class="hidden text-xs" role="status"></p>
+          </div>
+        </div>
+
+        <!-- Cột phải: phân bổ + biểu đồ chi tiêu + lịch sử -->
+        <div class="lg:col-span-3 space-y-5">
+          <div class="card rounded-xl p-5">
+            <h2 class="font-semibold text-sm">Phân bổ <span id="splitLabel" class="tabular-nums text-accent">50/30/20</span></h2>
+            <p id="allocHint" class="text-xs text-muted mt-1 mb-4">Ngân sách = số dư đầu tháng + tổng thu.</p>
+            <div id="groups" class="space-y-4"></div>
+
+            <details class="mt-5 border-t border-line pt-4">
+              <summary class="cursor-pointer text-xs font-medium text-muted hover:text-main transition-colors">Tùy chỉnh tỷ lệ phân bổ</summary>
+              <form id="splitForm" class="mt-3 space-y-3" novalidate>
+                <div class="grid grid-cols-3 gap-3">
+                  <div>
+                    <label for="splitEssential" class="block text-xs text-muted mb-1">Thiết yếu (%)</label>
+                    <input id="splitEssential" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+                  </div>
+                  <div>
+                    <label for="splitFlex" class="block text-xs text-muted mb-1">Linh hoạt (%)</label>
+                    <input id="splitFlex" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+                  </div>
+                  <div>
+                    <label for="splitSaving" class="block text-xs text-muted mb-1">Tiết kiệm (%)</label>
+                    <input id="splitSaving" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+                  </div>
+                </div>
+                <p id="splitTotal" class="text-xs" role="status"></p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="splitApply" type="submit" class="rounded-lg btn-primary px-4 py-2 text-xs font-medium transition-colors">Áp dụng</button>
+                  <button id="splitReset" type="button" class="rounded-lg btn-ghost px-4 py-2 text-xs font-medium transition-colors">Đặt lại 50/30/20</button>
+                </div>
+              </form>
+            </details>
+          </div>
+
+          <!-- Biểu đồ tròn Doughnut tỷ trọng chi tiêu thực tế -->
+          <div class="card rounded-xl p-5">
+            <h2 id="expenseChartTitle" class="font-semibold text-sm mb-3">Tỷ trọng chi tiêu thực tế</h2>
+            <div id="expenseChartWrap" class="hidden relative h-64">
+              <canvas id="expenseChart" role="img" aria-label="Biểu đồ tròn tỷ trọng chi tiêu thực tế giữa 3 nhóm"></canvas>
+            </div>
+            <p id="expenseChartEmpty" class="text-xs text-muted py-8 text-center">
+              Tháng này chưa có khoản chi để hiển thị biểu đồ.
+            </p>
+          </div>
+
+          <div class="card rounded-xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h2 id="historyTitle" class="font-semibold text-sm">Lịch sử giao dịch</h2>
+              <button id="clearAll" type="button" class="text-xs text-loss hover:underline">Xóa tháng này</button>
+            </div>
+            <ul id="history" class="divide-y divide-line"></ul>
+            <p id="emptyHistory" class="text-xs text-muted py-6 text-center">Chưa có giao dịch trong tháng này. Thêm khoản đầu tiên ở form bên trái.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 2: MỤC TIÊU & LÃI KÉP
+    ======================================================= -->
+    <section id="tab-goals" class="hidden space-y-5">
+      <header>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Mục tiêu & Lãi kép</h1>
+        <p class="text-xs sm:text-sm text-muted mt-0.5">Theo dõi song song nhiều mục tiêu tiết kiệm và xem tiền tăng trưởng theo lãi kép.</p>
+      </header>
+
+      <!-- Danh sách chip mục tiêu -->
+      <div class="card rounded-xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-medium text-muted">Danh sách mục tiêu <span id="goalCountLabel" class="tabular-nums">(0/20)</span></p>
+          <button id="newGoalBtn" type="button" class="rounded-lg btn-primary text-xs font-medium px-3 py-1.5 transition-colors">+ Mục tiêu mới</button>
+        </div>
+        <div id="goalChips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="grid lg:grid-cols-5 gap-5">
+        <form id="goalForm" class="lg:col-span-2 card rounded-xl p-5 space-y-3 self-start" novalidate>
+          <h2 id="goalFormTitle" class="font-semibold text-sm">Thông tin mục tiêu</h2>
+          <div>
+            <label for="goalName" class="block text-xs text-muted mb-1.5">Tên mục tiêu</label>
+            <input id="goalName" type="text" maxlength="40" placeholder="Ví dụ: Mua laptop"
+              class="w-full rounded-lg border px-3 py-2 focus:border-accent">
+          </div>
+          <div>
+            <label for="goalTarget" class="block text-xs text-muted mb-1.5">Số tiền cần đạt (₫)</label>
+            <input id="goalTarget" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 25.000.000"
+              class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+          </div>
+          <div>
+            <label for="goalMonthly" class="block text-xs text-muted mb-1.5">Số tiền tiết kiệm mỗi tháng (₫)</label>
+            <input id="goalMonthly" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 1.000.000"
+              class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+            <button id="fillSavingBtn" type="button" class="mt-2 text-xs font-medium text-accent hover:underline underline-offset-2 text-left">
+              Lấy mức tiết kiệm tháng hiện tại từ Ngân sách
+            </button>
+            <p id="goalMonthlyHint" class="hidden text-xs mt-1" role="status"></p>
+          </div>
+          <div>
+            <label for="goalRate" class="block text-xs text-muted mb-1.5">Lãi suất dự kiến (%/năm)</label>
+            <input id="goalRate" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: 6"
+              class="w-full rounded-lg border px-3 py-2 focus:border-accent tabular-nums">
+          </div>
+          <p id="goalError" class="hidden text-xs text-loss font-medium" role="alert"></p>
+          <div class="flex gap-2 pt-1">
+            <button id="goalSubmitBtn" type="submit" class="flex-1 rounded-lg btn-primary text-sm font-medium py-2.5 transition-colors">Tính và lưu mục tiêu</button>
+            <button id="deleteGoalBtn" type="button" class="hidden rounded-lg border border-loss/40 text-loss hover:bg-loss/10 text-sm font-medium px-3.5 py-2.5 transition-colors">Xóa</button>
+          </div>
         </form>
 
-        <form id="txForm" class="bg-white rounded-xl p-5 border border-navy-100 space-y-3 transition-colors" novalidate>
-          <h2 id="txFormTitle" class="font-semibold">Thêm khoản thu / chi</h2>
-          <div class="grid grid-cols-2 gap-1 p-1 bg-navy-50 rounded-lg" role="group" aria-label="Loại giao dịch">
-            <button type="button" data-type="expense" class="typeBtn rounded-md py-2 text-sm font-medium">Chi</button>
-            <button type="button" data-type="income" class="typeBtn rounded-md py-2 text-sm font-medium">Thu</button>
+        <div class="lg:col-span-3 space-y-5">
+          <div class="card rounded-xl p-5">
+            <h2 id="goalTitle" class="font-semibold text-sm">Kết quả</h2>
+            <p id="goalResult" class="text-xs sm:text-sm text-muted mt-1">Nhập thông tin bên trái để xem dự báo.</p>
+            <dl id="goalStats" class="hidden grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-line text-sm">
+              <div><dt class="text-xs text-muted">Tiền gốc đã nộp</dt><dd id="statPrincipal" class="font-semibold mt-0.5 tabular-nums"></dd></div>
+              <div><dt class="text-xs text-muted">Tiền lãi</dt><dd id="statInterest" class="font-semibold mt-0.5 text-gain tabular-nums"></dd></div>
+              <div><dt class="text-xs text-muted">Tổng tài sản</dt><dd id="statTotal" class="font-semibold mt-0.5 tabular-nums"></dd></div>
+            </dl>
           </div>
-          <div>
-            <label for="amountInput" class="block text-sm text-navy-600 mb-1">Số tiền (₫)</label>
-            <input id="amountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 45.000"
-              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
+          <div class="card rounded-xl p-5">
+            <h2 class="font-semibold text-sm mb-3">Tăng trưởng qua các năm</h2>
+            <div id="goalChartWrap" class="hidden relative h-72">
+              <canvas id="goalChart" role="img" aria-label="Biểu đồ đường tăng trưởng tài sản qua các năm"></canvas>
+            </div>
+            <p id="goalChartEmpty" class="text-xs text-muted py-10 text-center">
+              Chọn hoặc tạo một mục tiêu bên trái để xem đường tăng trưởng lãi kép.
+            </p>
           </div>
-          <div id="groupWrap">
-            <label for="groupSelect" class="block text-sm text-navy-600 mb-1">Nhóm chi tiêu</label>
-            <select id="groupSelect" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 bg-white focus:border-navy-600">
-              <option value="essential">Thiết yếu (ăn uống, trọ, đi lại, học phí)</option>
-              <option value="flex">Linh hoạt (cà phê, giải trí, mua sắm)</option>
-              <option value="saving">Tiết kiệm (quỹ dự phòng, đầu tư)</option>
-            </select>
-          </div>
-          <div>
-            <label for="noteInput" class="block text-sm text-navy-600 mb-1">Ghi chú</label>
-            <input id="noteInput" type="text" maxlength="80" placeholder="Ví dụ: Cơm trưa"
-              class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
-          </div>
-          <div>
-            <label for="dateInput" class="block text-sm text-navy-600 mb-1">Ngày</label>
-            <input id="dateInput" type="date" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
-          </div>
-          <p id="formError" class="text-sm text-red-600 min-h-[1.25rem]" role="alert"></p>
-          <div class="flex gap-2">
-            <button id="txSubmitBtn" type="submit" class="flex-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Thêm giao dịch</button>
-            <button id="txCancelEdit" type="button" class="hidden rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 font-medium px-4 py-2.5">Hủy</button>
-          </div>
-        </form>
-
-        <!-- Xuất CSV & Sao lưu / Khôi phục JSON -->
-        <div class="bg-white rounded-xl p-5 border border-navy-100 space-y-3">
-          <div>
-            <h2 class="font-semibold">Dữ liệu &amp; Sao lưu</h2>
-            <p class="text-xs text-navy-500 mt-0.5">Xuất giao dịch ra Excel hoặc sao lưu toàn bộ 3 tab sang file JSON.</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="exportCsvBtn" type="button" class="rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 px-3.5 py-2 text-sm font-medium">Xuất CSV</button>
-            <button id="exportJsonBtn" type="button" class="rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 px-3.5 py-2 text-sm font-medium">Sao lưu JSON</button>
-            <button id="importJsonBtn" type="button" class="rounded-lg bg-navy-50 border border-navy-200 text-navy-800 hover:bg-navy-100 px-3.5 py-2 text-sm font-medium">Khôi phục JSON</button>
-            <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden">
-          </div>
-          <p id="backupStatus" class="text-xs text-navy-600 min-h-[1rem]" role="status"></p>
         </div>
       </div>
+    </section>
 
-      <!-- Cột phải: phân bổ + biểu đồ chi tiêu + lịch sử -->
-      <div class="lg:col-span-3 space-y-6">
-        <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <h2 class="font-semibold">Phân bổ <span id="splitLabel" class="tabular-nums">50/30/20</span></h2>
-          <p id="allocHint" class="text-sm text-navy-500 mb-4">Ngân sách = số dư đầu tháng + tổng thu.</p>
-          <div id="groups" class="space-y-5"></div>
-
-          <details class="mt-5 border-t border-navy-100 pt-4">
-            <summary class="cursor-pointer text-sm font-medium text-navy-700">Tùy chỉnh tỷ lệ phân bổ</summary>
-            <form id="splitForm" class="mt-3 space-y-3" novalidate>
-              <div class="grid grid-cols-3 gap-3">
-                <div>
-                  <label for="splitEssential" class="block text-xs text-navy-600 mb-1">Thiết yếu (%)</label>
-                  <input id="splitEssential" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
-                </div>
-                <div>
-                  <label for="splitFlex" class="block text-xs text-navy-600 mb-1">Linh hoạt (%)</label>
-                  <input id="splitFlex" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
-                </div>
-                <div>
-                  <label for="splitSaving" class="block text-xs text-navy-600 mb-1">Tiết kiệm (%)</label>
-                  <input id="splitSaving" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
-                </div>
-              </div>
-              <p id="splitTotal" class="text-sm" role="status"></p>
-              <div class="flex flex-wrap gap-2">
-                <button id="splitApply" type="submit" class="rounded-lg bg-navy-700 hover:bg-navy-800 text-white px-4 py-2 text-sm font-medium">Áp dụng</button>
-                <button id="splitReset" type="button" class="rounded-lg border border-navy-200 text-navy-700 hover:bg-navy-50 px-4 py-2 text-sm font-medium">Đặt lại 50/30/20</button>
-              </div>
-            </form>
-          </details>
-        </div>
-
-        <!-- Biểu đồ tròn Doughnut tỷ trọng chi tiêu thực tế -->
-        <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <h2 id="expenseChartTitle" class="font-semibold mb-3">Tỷ trọng chi tiêu thực tế</h2>
-          <div id="expenseChartWrap" class="hidden relative h-64">
-            <canvas id="expenseChart" role="img" aria-label="Biểu đồ tròn tỷ trọng chi tiêu thực tế giữa 3 nhóm"></canvas>
-          </div>
-          <p id="expenseChartEmpty" class="text-sm text-navy-500 py-8 text-center">
-            Tháng này chưa có khoản chi để hiển thị biểu đồ.
-          </p>
-        </div>
-
-        <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 id="historyTitle" class="font-semibold">Lịch sử giao dịch</h2>
-            <button id="clearAll" type="button" class="text-sm text-red-600 hover:underline">Xóa tháng này</button>
-          </div>
-          <ul id="history" class="divide-y divide-navy-100"></ul>
-          <p id="emptyHistory" class="text-sm text-navy-500 py-6 text-center">Chưa có giao dịch trong tháng này. Thêm khoản đầu tiên ở form bên trái.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: MỤC TIÊU & LÃI KÉP -->
-  <section id="tab-goals" class="hidden space-y-6">
-    <header>
-      <h1 class="text-2xl font-bold">Mục tiêu &amp; Lãi kép</h1>
-      <p class="text-sm text-navy-500">Theo dõi song song nhiều mục tiêu tiết kiệm và xem tiền tăng trưởng theo lãi kép.</p>
-    </header>
-
-    <!-- Danh sách chip mục tiêu -->
-    <div class="bg-white rounded-xl p-4 border border-navy-100 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <p class="text-xs font-medium text-navy-600">Danh sách mục tiêu <span id="goalCountLabel" class="tabular-nums">(0/20)</span></p>
-        <button id="newGoalBtn" type="button" class="rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-medium px-3 py-1.5">+ Mục tiêu mới</button>
-      </div>
-      <div id="goalChips" class="flex flex-wrap gap-2"></div>
-    </div>
-
-    <div class="grid lg:grid-cols-5 gap-6">
-      <form id="goalForm" class="lg:col-span-2 bg-white rounded-xl p-5 border border-navy-100 space-y-3 self-start" novalidate>
-        <h2 id="goalFormTitle" class="font-semibold">Thông tin mục tiêu</h2>
+    <!-- ======================================================
+         TAB 3: DANH MỤC ĐẦU TƯ (BỐ CỤC DARK TERMINAL TCINVEST)
+    ======================================================= -->
+    <section id="tab-stocks" class="hidden space-y-5">
+      <!-- Header gọn 1 hàng: Trái tiêu đề | Phải form Thêm mã + nút Cập nhật giá -->
+      <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <label for="goalName" class="block text-sm text-navy-600 mb-1">Tên mục tiêu</label>
-          <input id="goalName" type="text" maxlength="40" placeholder="Ví dụ: Mua laptop"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Danh mục Đầu tư</h1>
+          <p class="text-xs text-muted mt-0.5">Theo dõi cổ phiếu Việt Nam theo giá chốt thực tế từ API. Không hiển thị dữ liệu giả lập.</p>
         </div>
-        <div>
-          <label for="goalTarget" class="block text-sm text-navy-600 mb-1">Số tiền cần đạt (₫)</label>
-          <input id="goalTarget" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 25.000.000"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
-        </div>
-        <div>
-          <label for="goalMonthly" class="block text-sm text-navy-600 mb-1">Số tiền tiết kiệm mỗi tháng (₫)</label>
-          <input id="goalMonthly" type="text" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 1.000.000"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
-          <button id="fillSavingBtn" type="button" class="mt-2 text-xs font-medium text-navy-700 hover:text-navy-900 underline underline-offset-2 text-left">
-            Lấy mức tiết kiệm tháng hiện tại từ Ngân sách
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <form id="addStockForm" class="flex items-center gap-2 flex-1 sm:flex-initial" novalidate>
+            <label for="symbolInput" class="sr-only">Mã cổ phiếu</label>
+            <input id="symbolInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"
+              placeholder="Thêm mã (VD: FPT)"
+              class="w-full sm:w-44 rounded-lg border px-3 py-2 focus:border-accent uppercase">
+            <button type="submit" class="rounded-lg btn-primary text-xs sm:text-sm font-medium px-3.5 py-2 whitespace-nowrap transition-colors">Thêm mã</button>
+          </form>
+          <button id="refreshPrices" type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg btn-ghost disabled:opacity-60 text-xs sm:text-sm font-medium px-3.5 py-2 whitespace-nowrap transition-colors">
+            <svg id="refreshSpinner" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+            <span id="refreshPricesLabel">Cập nhật giá</span>
           </button>
-          <p id="goalMonthlyHint" class="text-xs text-navy-500 mt-1 min-h-[1rem]" role="status"></p>
         </div>
-        <div>
-          <label for="goalRate" class="block text-sm text-navy-600 mb-1">Lãi suất dự kiến (%/năm)</label>
-          <input id="goalRate" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: 6"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600 tabular-nums">
-        </div>
-        <p id="goalError" class="text-sm text-red-600 min-h-[1.25rem]" role="alert"></p>
-        <div class="flex gap-2">
-          <button id="goalSubmitBtn" type="submit" class="flex-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium py-2.5">Tính và lưu mục tiêu</button>
-          <button id="deleteGoalBtn" type="button" class="hidden rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium px-3.5 py-2.5">Xóa</button>
-        </div>
-      </form>
+      </header>
 
-      <div class="lg:col-span-3 space-y-6">
-        <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <h2 id="goalTitle" class="font-semibold">Kết quả</h2>
-          <p id="goalResult" class="text-sm text-navy-600 mt-1">Nhập thông tin bên trái để xem dự báo.</p>
-          <dl id="goalStats" class="hidden grid grid-cols-3 gap-3 mt-4 text-sm">
-            <div><dt class="text-xs text-navy-500">Tiền gốc đã nộp</dt><dd id="statPrincipal" class="font-semibold mt-0.5 tabular-nums"></dd></div>
-            <div><dt class="text-xs text-navy-500">Tiền lãi</dt><dd id="statInterest" class="font-semibold mt-0.5 text-emerald-700 tabular-nums"></dd></div>
-            <div><dt class="text-xs text-navy-500">Tổng tài sản</dt><dd id="statTotal" class="font-semibold mt-0.5 tabular-nums"></dd></div>
-          </dl>
-        </div>
-        <div class="bg-white rounded-xl p-5 border border-navy-100">
-          <h2 class="font-semibold mb-3">Tăng trưởng qua các năm</h2>
-          <div id="goalChartWrap" class="hidden relative h-72">
-            <canvas id="goalChart" role="img" aria-label="Biểu đồ đường tăng trưởng tài sản qua các năm"></canvas>
+      <!-- Thông báo lỗi / trạng thái: ẩn hoàn toàn khi rỗng -->
+      <p id="stockAddError" class="hidden text-xs text-loss font-medium bg-loss/10 border border-loss/30 rounded-lg px-3 py-2" role="alert"></p>
+      <p id="stockStatus" class="hidden text-xs rounded-lg px-3 py-2 border" role="status"></p>
+
+      <!-- BENTO GRID: xl chia 12 cột (Trái 4 | Phải 8) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+        <!-- CỘT TRÁI (4 cột): Card "Tài sản" -->
+        <aside class="xl:col-span-4 card rounded-xl p-5 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h2 class="font-semibold text-sm">Tài sản</h2>
+              <button type="button" data-action="toggle-mask"
+                class="text-muted hover:text-main transition-colors p-1 rounded-md hover:bg-subtle"
+                aria-label="Ẩn hoặc hiện số dư">
+                <span data-mask-icon class="inline-flex"></span>
+              </button>
+            </div>
+
+            <!-- Biểu đồ tròn Doughnut Tiền mặt vs Cổ phiếu với tổng tài sản ở tâm -->
+            <div class="relative mx-auto w-52 h-52">
+              <canvas id="assetDoughnutChart" role="img" aria-label="Tỷ trọng Tài sản giữa Tiền mặt và Cổ phiếu"></canvas>
+              <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                <span class="text-[11px] text-muted">Tổng tài sản</span>
+                <span id="assetCenterTotal" class="text-lg font-bold tabular-nums leading-tight mt-0.5">0 ₫</span>
+                <span id="assetCenterPL" class="text-xs font-semibold tabular-nums mt-0.5 text-muted">–</span>
+              </div>
+            </div>
+
+            <!-- Chú giải dọc có vạch màu bên trái -->
+            <div class="mt-5 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2 pl-3 border-l-[3px]" style="border-color: var(--ring-cash)">
+                <div>
+                  <p class="font-medium text-main">Tiền mặt</p>
+                  <p id="assetCashPct" class="text-[11px] text-muted tabular-nums">0,0%</p>
+                </div>
+                <p id="assetCashVal" class="font-semibold tabular-nums text-right">0 ₫</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pl-3 border-l-[3px]" style="border-color: var(--ring-stock)">
+                <div>
+                  <p class="font-medium text-main">Cổ phiếu</p>
+                  <p class="text-[11px] text-muted tabular-nums">
+                    <span id="assetStockPct">0,0%</span>
+                    <span class="mx-1">•</span>
+                    <span id="assetStockPLPct">–</span>
+                  </p>
+                </div>
+                <p id="assetStockVal" class="font-semibold tabular-nums text-right">0 ₫</p>
+              </div>
+            </div>
+
+            <!-- Đường kẻ ngang phân cách + chi tiết tài sản -->
+            <div class="mt-5 pt-4 border-t border-line space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span id="assetCostLabel" class="text-muted">Vốn gốc cổ phiếu</span>
+                <span id="assetCostVal" class="font-medium tabular-nums">0 ₫</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-muted">Lãi / Lỗ tạm tính</span>
+                <span id="assetPLVal" class="font-semibold tabular-nums">–</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-line/60">
+                <span class="font-semibold text-main">Tài sản ròng</span>
+                <span id="assetNetWorthVal" class="font-bold text-sm tabular-nums">0 ₫</span>
+              </div>
+            </div>
           </div>
-          <p id="goalChartEmpty" class="text-sm text-navy-500 py-10 text-center">
-            Chọn hoặc tạo một mục tiêu bên trái để xem đường tăng trưởng lãi kép.
+
+          <!-- Cuối card: thời điểm đồng bộ giá gần nhất -->
+          <div class="pt-3 border-t border-line flex items-center justify-between gap-2 text-[11px] text-muted">
+            <span>Đồng bộ giá gần nhất</span>
+            <span id="lastSyncText" class="tabular-nums font-medium">Chưa đồng bộ</span>
+          </div>
+        </aside>
+
+        <!-- CỘT PHẢI (8 cột): Card "Phân tích danh mục" + Card "Danh mục" -->
+        <div class="xl:col-span-8 space-y-5 min-w-0">
+
+          <!-- Card "Phân tích danh mục" (3 tab biểu đồ Chart.js dùng dữ liệu thật) -->
+          <div class="card rounded-xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-semibold text-sm">Phân tích danh mục</h2>
+                <p class="text-[11px] text-muted mt-0.5">Tính trực tiếp từ số lượng, giá vốn và thị giá hiện tại của các mã bạn nắm giữ.</p>
+              </div>
+              <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-subtle border border-line self-start sm:self-auto" role="tablist" aria-label="Chế độ biểu đồ danh mục">
+                <button type="button" data-chart-mode="cost_vs_val" role="tab" aria-selected="true"
+                  class="portfolioTab rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap">Vốn vs Thị giá</button>
+                <button type="button" data-chart-mode="pl_pct" role="tab" aria-selected="false"
+                  class="portfolioTab rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap">% Lãi/Lỗ</button>
+                <button type="button" data-chart-mode="weight" role="tab" aria-selected="false"
+                  class="portfolioTab rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap">Tỷ trọng</button>
+              </div>
+            </div>
+
+            <div id="portfolioChartWrap" class="hidden relative h-60">
+              <canvas id="portfolioChart" role="img" aria-label="Biểu đồ phân tích danh mục cổ phiếu"></canvas>
+            </div>
+            <p id="portfolioChartEmpty" class="text-xs text-muted py-12 text-center">
+              Nhập giá vốn, số lượng và cập nhật thị giá cho các mã để xem biểu đồ phân tích thực tế.
+            </p>
+          </div>
+
+          <!-- Card "Danh mục" (bảng cổ phiếu) -->
+          <div class="card rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <h2 class="font-semibold text-sm">Danh mục</h2>
+                <span id="stockCountBadge" class="inline-flex items-center rounded-full bg-subtle border border-line px-2 py-0.5 text-[11px] font-medium text-muted tabular-nums">0 mã</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="stockSort" class="text-xs text-muted hidden sm:inline">Sắp xếp:</label>
+                <select id="stockSort" class="rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:border-accent">
+                  <option value="default">Mặc định</option>
+                  <option value="pl_desc">% Lãi/Lỗ cao → thấp</option>
+                  <option value="val_desc">Giá trị lớn → nhỏ</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Empty state Tab 3 kèm nút Dùng thử dữ liệu mẫu -->
+            <div id="stockEmpty" class="p-8 text-center space-y-3">
+              <p class="text-sm text-muted">Danh mục đang trống. Nhập mã cổ phiếu ở góc trên phải hoặc nạp dữ liệu mẫu để trải nghiệm ngay.</p>
+              <button type="button" data-action="demo"
+                class="inline-flex items-center gap-2 rounded-lg btn-primary px-4 py-2 text-xs font-medium transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3l2.2 4.6L19 9.8l-4.8 2.2L12 16.6l-2.2-4.6L5 9.8l4.8-2.2L12 3z"/>
+                </svg>
+                <span>Dùng thử dữ liệu mẫu</span>
+              </button>
+            </div>
+
+            <!-- Bảng cổ phiếu -->
+            <div id="stockTableWrap" class="hidden overflow-x-auto">
+              <table class="stock-table w-full text-xs sm:text-sm md:min-w-[740px]">
+                <thead class="bg-subtle/70 text-muted border-b border-line text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3 font-medium text-left">Mã CP</th>
+                    <th class="px-2.5 py-3 font-medium text-left">Tỷ trọng</th>
+                    <th class="px-2.5 py-3 font-medium text-right whitespace-nowrap">Giá vốn (₫)</th>
+                    <th class="px-2.5 py-3 font-medium text-right whitespace-nowrap">SL</th>
+                    <th class="px-2.5 py-3 font-medium text-right whitespace-nowrap">Thị giá (₫)</th>
+                    <th class="px-2.5 py-3 font-medium text-right whitespace-nowrap">% Lãi/Lỗ</th>
+                    <th class="px-4 py-3 font-medium text-right whitespace-nowrap">Hành động</th>
+                  </tr>
+                </thead>
+                <tbody id="stockBody" class="divide-y divide-line"></tbody>
+                <tfoot class="bg-subtle/60 border-t border-line font-semibold">
+                  <tr>
+                    <td class="px-4 py-3 text-left align-middle" data-col="totTitle">Tổng danh mục</td>
+                    <td id="totWeight" class="px-2.5 py-3 text-left text-muted text-xs tabular-nums align-middle" data-col="totEmpty">–</td>
+                    <td class="px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle" colspan="2" data-label="Tổng vốn"><span id="totCost">–</span></td>
+                    <td class="px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle" data-label="Tổng thị giá"><span id="totValue">–</span></td>
+                    <td id="totPL" class="px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle" data-col="totPL" data-label="Lãi/Lỗ tổng">–</td>
+                    <td class="px-4 py-3" data-col="totEmpty"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-muted">
+            Giá nhập theo đơn vị đồng (ví dụ 27.500, không phải 27,5). Thông tin chỉ mang tính theo dõi cá nhân, không phải khuyến nghị đầu tư.
           </p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- TAB 3: DANH MỤC ĐẦU TƯ -->
-  <section id="tab-stocks" class="hidden space-y-6">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold">Danh mục Đầu tư</h1>
-        <p class="text-sm text-navy-500">Theo dõi các mã cổ phiếu Việt Nam bạn quan tâm. Giá tự cập nhật, bạn nhập tay khi không lấy được giá.</p>
-      </div>
-      <button id="refreshPrices" type="button" class="rounded-lg bg-navy-700 hover:bg-navy-800 disabled:opacity-60 text-white text-sm font-medium px-4 py-2.5">Cập nhật giá</button>
-    </header>
-
-    <div>
-      <form id="addStockForm" class="bg-white rounded-xl border border-navy-100 p-4 flex flex-col sm:flex-row gap-3" novalidate>
-        <div class="flex-1">
-          <label for="symbolInput" class="sr-only">Mã cổ phiếu</label>
-          <input id="symbolInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"
-            placeholder="Nhập mã cổ phiếu (VD: FPT, HPG)"
-            class="w-full rounded-lg border border-navy-200 px-3 py-2.5 focus:border-navy-600">
-        </div>
-        <button type="submit" class="rounded-lg bg-navy-700 hover:bg-navy-800 text-white font-medium px-5 py-2.5">Thêm mã</button>
-      </form>
-      <p id="stockAddError" class="text-sm text-red-600 min-h-[1.25rem] mt-2" role="alert"></p>
-    </div>
-
-    <p id="stockStatus" class="text-sm text-navy-600 min-h-[1.25rem]" role="status"></p>
-
-    <div id="stockEmpty" class="bg-white rounded-xl border border-dashed border-navy-200 p-8 text-center text-sm text-navy-600">
-      Danh mục đang trống. Nhập mã cổ phiếu ở trên rồi bấm "Thêm mã" để bắt đầu theo dõi.
-    </div>
-
-    <div id="stockTableWrap" class="hidden bg-white rounded-xl border border-navy-100 overflow-x-auto">
-      <table class="stock-table w-full text-sm md:min-w-[760px]">
-        <thead class="bg-navy-50 text-navy-600 text-left">
-          <tr>
-            <th class="px-4 py-3 font-medium">Mã CP</th>
-            <th class="px-2 py-3 font-medium">Giá vốn (₫)</th>
-            <th class="px-2 py-3 font-medium">Số lượng</th>
-            <th class="px-2 py-3 font-medium">Giá hiện tại (₫)</th>
-            <th class="px-2 py-3 font-medium">% Lãi/Lỗ</th>
-            <th class="px-4 py-3 font-medium">Hành động</th>
-          </tr>
-        </thead>
-        <tbody id="stockBody" class="divide-y divide-navy-100"></tbody>
-        <tfoot class="bg-navy-50 font-semibold">
-          <tr>
-            <td class="px-4 py-3" data-col="totTitle">Tổng danh mục</td>
-            <td class="px-2 py-3 tabular-nums" colspan="2" data-label="Vốn"><span id="totCost"></span></td>
-            <td class="px-2 py-3 tabular-nums" data-label="Giá trị hiện tại"><span id="totValue"></span></td>
-            <td id="totPL" class="px-2 py-3 tabular-nums" data-col="totPL" data-label="Lãi/Lỗ tổng"></td>
-            <td class="px-4 py-3" data-col="totEmpty"></td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-    <p class="text-xs text-navy-500">Giá nhập theo đơn vị đồng (ví dụ 27.500, không phải 27,5). Thông tin chỉ mang tính theo dõi, không phải khuyến nghị đầu tư.</p>
-  </section>
+  </div>
 </main>
+
+<!-- HỆ THỐNG TOAST NOTIFICATION NỔI GÓC DƯỚI PHẢI -->
+<div id="toastContainer" aria-live="polite"
+  class="fixed right-4 bottom-20 md:bottom-5 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
 <script>
 (function () {
   'use strict';
 
   /* BẢN ĐỒ MÃ NGUỒN
-     1. Cấu hình API giá cổ phiếu        5. Thanh Tổng tài sản ròng
-     2. Hằng số & tiện ích               6. Tab 1: Ngân sách + CSV/JSON + Doughnut
-     3. Chuẩn hóa & lưu trữ (Migration)  7. Tab 2: Nhiều mục tiêu & lãi kép
-     4. Điều hướng tab                   8. Tab 3: Danh mục đầu tư
-                                         9. Khởi tạo (init) */
+1. Cấu hình API giá cổ phiếu         6. Tab 1: Ngân sách + CSV/JSON + Doughnut
+2. Hằng số, Theme, Mask & Toast      7. Tab 2: Nhiều mục tiêu & lãi kép
+3. Chuẩn hóa & lưu trữ (Migration)   8. Tab 3: Danh mục đầu tư + Bento Charts + Draft Edit
+4. Điều hướng tab & Dữ liệu mẫu      9. Khởi tạo (init)
+5. Thanh Tổng tài sản ròng */
 
   /* ---------- 1. Cấu hình lấy giá cổ phiếu Việt Nam (qua Cloudflare Worker riêng) ---------- */
-  var CORS_PROXY = ''; // Bỏ allorigins vì Worker đã tự xử lý CORS
+  var CORS_PROXY = '';
   var PRICE_URL = function (sym) {
     return 'https://stock-proxy-fintech.tuanhunga1k49.workers.dev/?symbol=' + encodeURIComponent(sym);
   };
-  var PRICE_KEYS = ['price']; // Trường giá trả về từ Worker (đã đổi sẵn sang đồng)
+  var PRICE_KEYS = ['price'];
   var PRICE_SCALE = 1;
 
-  /* ---------- 2. Hằng số & tiện ích ---------- */
+  /* ---------- 2. Hằng số, Theme (Sáng/Tối), Ẩn số dư & Toast ---------- */
   var MAX_SYMBOLS = 30;
   var MAX_GOALS = 20;
-  var MAX_IMPORT_BYTES = 2 * 1024 * 1024; // Giới hạn file JSON khôi phục 2MB
+  var MAX_IMPORT_BYTES = 2 * 1024 * 1024;
   var STORAGE_KEY = 'sfin_budget_v1';
+  var THEME_KEY = 'sfin_theme_v1';
   var MAX_AMOUNT = 1e12;
-  var WARN_AT = 0.85; // nhóm Thiết yếu >= 85% => đỏ cảnh báo
+  var WARN_AT = 0.85;
   var GROUPS = [
     { id: 'essential', name: 'Thiết yếu' },
     { id: 'flex',      name: 'Linh hoạt' },
@@ -401,7 +767,20 @@ tailwind.config = {
 
   var $ = function (id) { return document.getElementById(id); };
   var fmt = new Intl.NumberFormat('vi-VN');
-  var money = function (n) { return fmt.format(Math.round(n)) + ' ₫'; };
+  var hideBalances = false;
+
+  var moneyRaw = function (n) { return fmt.format(Math.round(n)) + ' ₫'; };
+  var money = function (n) { return hideBalances ? '•••••• ₫' : moneyRaw(n); };
+  var numText = function (n) { return hideBalances ? '••••••' : fmt.format(Math.round(n)); };
+
+  function compactMoney(n) {
+    if (hideBalances) return '••••••';
+    var abs = Math.abs(n), sign = n < 0 ? '−' : '';
+    if (abs >= 1e9) return sign + (abs / 1e9).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + ' tỷ';
+    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1).replace(/\.0$/, '').replace('.', ',') + ' tr';
+    if (abs >= 1e3) return sign + Math.round(abs / 1e3) + ' k';
+    return sign + fmt.format(Math.round(abs)) + ' ₫';
+  }
 
   function digitsOnly(s) { return String(s).replace(/\D/g, '').slice(0, 13); }
   function toNumber(s) { var d = digitsOnly(s); return d ? Math.min(parseInt(d, 10), MAX_AMOUNT) : 0; }
@@ -429,6 +808,145 @@ tailwind.config = {
     return /^[A-Z0-9]{2,10}$/.test(sym) ? sym : '';
   }
 
+  function isDarkTheme() { return document.documentElement.classList.contains('dark'); }
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  /* Bảng màu dùng chung cho tất cả biểu đồ Chart.js theo theme hiện tại */
+  function chartPalette() {
+    var dark = isDarkTheme();
+    return {
+      text: cssVar('--text-muted') || (dark ? '#94a3b8' : '#64748b'),
+      textMain: cssVar('--text-main') || (dark ? '#f1f5f9' : '#0f172a'),
+      grid: dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)',
+      card: cssVar('--bg-card') || (dark ? '#161920' : '#ffffff'),
+      accent: cssVar('--accent') || '#3b82f6',
+      gain: cssVar('--gain') || '#10b981',
+      loss: cssVar('--loss') || '#f43f5e',
+      flat: cssVar('--flat') || '#f59e0b',
+      ringCash: cssVar('--ring-cash') || '#a5b4fc',
+      ringStock: cssVar('--ring-stock') || '#f0abfc'
+    };
+  }
+
+  /* Tạo icon SVG an toàn bằng createElementNS (không dùng innerHTML) */
+  function createSvg(paths, cls) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', cls || 'w-4 h-4');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    (Array.isArray(paths) ? paths : [paths]).forEach(function (d) {
+      var p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  var ICON_SUN = ['M12 3v2', 'M12 19v2', 'M4.93 4.93l1.41 1.41', 'M17.66 17.66l1.41 1.41', 'M3 12h2', 'M19 12h2', 'M4.93 19.07l1.41-1.41', 'M17.66 6.34l1.41-1.41', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'];
+  var ICON_MOON = ['M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'];
+  var ICON_EYE = ['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'];
+  var ICON_EYE_OFF = ['M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94', 'M9.9 4.24A9.1 9.1 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19', 'M14.12 14.12a3 3 0 1 1-4.24-4.24', 'M1 1l22 22'];
+
+  function syncThemeUI() {
+    var dark = isDarkTheme();
+    var meta = $('metaThemeColor');
+    if (meta) meta.setAttribute('content', dark ? '#0c0e12' : '#f4f6fa');
+    document.querySelectorAll('[data-theme-icon]').forEach(function (el) {
+      el.textContent = '';
+      el.appendChild(createSvg(dark ? ICON_SUN : ICON_MOON, 'w-4 h-4'));
+    });
+    document.querySelectorAll('[data-theme-label]').forEach(function (el) {
+      el.textContent = dark ? 'Sáng' : 'Tối';
+    });
+  }
+
+  function syncMaskUI() {
+    document.querySelectorAll('[data-mask-icon]').forEach(function (el) {
+      el.textContent = '';
+      el.appendChild(createSvg(hideBalances ? ICON_EYE_OFF : ICON_EYE, 'w-4 h-4'));
+    });
+    document.querySelectorAll('[data-mask-label]').forEach(function (el) {
+      el.textContent = hideBalances ? 'Hiện số' : 'Ẩn số';
+    });
+  }
+
+  /* Hủy và vẽ lại toàn bộ Chart.js khi đổi Sáng/Tối để cập nhật màu chữ & lưới */
+  function destroyAndRedrawAllCharts() {
+    if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+    if (goalChart) { goalChart.destroy(); goalChart = null; }
+    if (assetDoughnutChart) { assetDoughnutChart.destroy(); assetDoughnutChart = null; }
+    if (portfolioChart) { portfolioChart.destroy(); portfolioChart = null; }
+    renderBudget();
+    renderGoals();
+    renderStockDashboard();
+  }
+
+  function toggleTheme() {
+    var nextDark = !isDarkTheme();
+    document.documentElement.classList.toggle('dark', nextDark);
+    try { localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light'); } catch (e) {}
+    syncThemeUI();
+    destroyAndRedrawAllCharts();
+  }
+
+  function toggleMask() {
+    hideBalances = !hideBalances;
+    syncMaskUI();
+    renderNetWorth();
+    renderBudget();
+    renderGoals();
+    renderStockTable();
+    renderStockDashboard();
+  }
+
+  /* Hệ thống Toast notification nổi góc dưới phải, tự tắt sau 3,4 giây */
+  function showToast(msg, tone) {
+    var container = $('toastContainer');
+    if (!container || !msg) return;
+    var item = document.createElement('div');
+    var borderCls = tone === 'err' ? 'border-loss/50 text-loss' :
+                    tone === 'warn' ? 'border-flat/50 text-flat' :
+                    tone === 'ok' ? 'border-gain/50 text-gain' : 'border-line text-main';
+    item.className = 'toast-item pointer-events-auto card rounded-xl px-3.5 py-2.5 shadow-lg text-xs font-medium flex items-center gap-2 border ' + borderCls;
+
+    var dot = document.createElement('span');
+    dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+      tone === 'err' ? 'bg-loss' :
+      tone === 'warn' ? 'bg-flat' :
+      tone === 'ok' ? 'bg-gain' : 'bg-accent'
+    );
+    var txt = document.createElement('span');
+    txt.className = 'text-main';
+    txt.textContent = msg;
+    item.appendChild(dot);
+    item.appendChild(txt);
+    container.appendChild(item);
+
+    setTimeout(function () {
+      item.style.opacity = '0';
+      item.style.transition = 'opacity .25s ease';
+      setTimeout(function () { if (item.parentNode) item.parentNode.removeChild(item); }, 260);
+    }, 3400);
+  }
+
+  /* Tiện ích ẩn hoàn toàn phần tử trạng thái/lỗi khi chuỗi rỗng */
+  function setInlineMessage(el, msg, extraClass) {
+    if (!el) return;
+    var text = String(msg || '').trim();
+    el.textContent = text;
+    el.classList.toggle('hidden', !text);
+    if (extraClass !== undefined && text) el.className = extraClass;
+  }
+
   /* ---------- 3. Chuẩn hóa & Lưu trữ an toàn (Tương thích ngược Chặng 1 -> Chặng 2) ---------- */
   function emptyState() {
     return {
@@ -440,12 +958,6 @@ tailwind.config = {
     };
   }
 
-  /**
-   * Chuẩn hóa và di chuyển (migrate) dữ liệu sang cấu trúc Chặng 2.
-   * Dùng chung cho cả localStorage lẫn khôi phục JSON để tránh lặp logic kiểm tra,
-   * đảm bảo dữ liệu bản cũ (opening đơn lẻ, goal đơn lẻ, stocks dạng object) không bị mất
-   * và lọc bỏ mọi giá trị hỏng/vượt ngưỡng trước khi đưa vào state.
-   */
   function sanitizeState(data) {
     var clean = emptyState();
     if (!data || typeof data !== 'object' || Array.isArray(data)) return clean;
@@ -455,7 +967,7 @@ tailwind.config = {
       return isFinite(v) && v >= 0 ? Math.min(v, max) : 0;
     };
 
-    // 1) Số dư đầu tháng: ưu tiên openingByMonth; nếu chưa có thì chuyển trường opening cũ vào tháng hiện tại
+    // 1) Số dư đầu tháng: ưu tiên openingByMonth; tương thích ngược opening đơn lẻ
     if (data.openingByMonth && typeof data.openingByMonth === 'object' && !Array.isArray(data.openingByMonth)) {
       Object.keys(data.openingByMonth).forEach(function (ym) {
         if (!MONTH_RE.test(ym)) return;
@@ -490,7 +1002,7 @@ tailwind.config = {
       });
     }
 
-    // 3) Mục tiêu: ưu tiên mảng goals[]; nếu chưa có thì chuyển object goal cũ thành phần tử đầu tiên
+    // 3) Mục tiêu: ưu tiên mảng goals[]; tương thích ngược object goal cũ
     var rawGoals = [];
     if (Array.isArray(data.goals)) {
       rawGoals = data.goals;
@@ -517,10 +1029,10 @@ tailwind.config = {
         target: gTarget,
         monthly: gMonthly,
         rate: clampNum(g.rate, 100)
-  });
-});
+      });
+    });
 
-    // 4) Tỷ lệ phân bổ: 3 số nguyên 0-100 và tổng đúng 100
+    // 4) Tỷ lệ phân bổ
     if (data.split && typeof data.split === 'object' && !Array.isArray(data.split)) {
       var sp = {
         essential: Math.round(Number(data.split.essential)),
@@ -531,7 +1043,7 @@ tailwind.config = {
       if (spOk && sp.essential + sp.flex + sp.saving === 100) clean.split = sp;
     }
 
-    // 5) Danh mục cổ phiếu (hỗ trợ cả mảng mới và object theo mã từ bản cũ)
+    // 5) Danh mục cổ phiếu (hỗ trợ cả mảng mới và object cũ)
     var rawStocks = data.stocks, list = [];
     if (Array.isArray(rawStocks)) {
       list = rawStocks;
@@ -568,8 +1080,7 @@ tailwind.config = {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return emptyState();
-      var data = JSON.parse(raw);
-      return sanitizeState(data);
+      return sanitizeState(JSON.parse(raw));
     } catch (e) {
       return emptyState();
     }
@@ -588,48 +1099,31 @@ tailwind.config = {
   var editingTxId = null;
   var activeTab = 'budget';
 
-  /* ---------- 4. Điều hướng tab ---------- */
+  /* ---------- 4. Điều hướng tab & Dùng thử dữ liệu mẫu ---------- */
   var TABS = [
     { id: 'budget', label: 'Ngân sách', icon: 'M3 7h18M3 12h18M3 17h12' },
     { id: 'goals',  label: 'Mục tiêu',  icon: 'M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 100 8 4 4 0 000-8z' },
     { id: 'stocks', label: 'Danh mục',  icon: 'M3 17l6-6 4 4 8-8M15 7h6v6' }
   ];
 
-  function createIconSvg(pathD) {
-    var ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'w-5 h-5');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.8');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    var p = document.createElementNS(ns, 'path');
-    p.setAttribute('d', pathD);
-    svg.appendChild(p);
-    return svg;
-  }
-
   function buildNav() {
     var side = $('sideNav'), bottom = $('bottomNav');
     TABS.forEach(function (t) {
       var a = document.createElement('button');
       a.type = 'button'; a.dataset.tab = t.id;
-      a.className = 'navBtn side flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left text-white';
+      a.className = 'navBtn side flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-left transition-colors';
       var aSpan = document.createElement('span');
       aSpan.textContent = t.label;
-      a.appendChild(createIconSvg(t.icon));
+      a.appendChild(createSvg(t.icon, 'w-5 h-5 shrink-0'));
       a.appendChild(aSpan);
       side.appendChild(a);
 
       var b = document.createElement('button');
       b.type = 'button'; b.dataset.tab = t.id;
-      b.className = 'navBtn bottom flex flex-col items-center gap-1 py-2.5 text-xs font-medium';
+      b.className = 'navBtn bottom flex flex-col items-center gap-1 py-2 text-[11px] font-medium transition-colors';
       var bSpan = document.createElement('span');
       bSpan.textContent = t.label;
-      b.appendChild(createIconSvg(t.icon));
+      b.appendChild(createSvg(t.icon, 'w-5 h-5'));
       b.appendChild(bSpan);
       bottom.appendChild(b);
     });
@@ -645,11 +1139,14 @@ tailwind.config = {
       var active = btn.dataset.tab === id;
       btn.setAttribute('aria-current', active ? 'page' : 'false');
       if (btn.classList.contains('side')) {
-        btn.classList.toggle('bg-navy-700', active);
-        btn.classList.toggle('opacity-70', !active);
+        btn.classList.toggle('bg-accent', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-muted', !active);
+        btn.classList.toggle('hover:bg-subtle', !active);
+        btn.classList.toggle('hover:text-main', !active);
       } else {
-        btn.classList.toggle('text-navy-700', active);
-        btn.classList.toggle('text-navy-500', !active);
+        btn.classList.toggle('text-accent', active);
+        btn.classList.toggle('text-muted', !active);
       }
     });
     window.scrollTo(0, 0);
@@ -658,27 +1155,112 @@ tailwind.config = {
     if (id === 'stocks') onStocksShown();
   }
 
-  /* ---------- 5. Thanh Tổng tài sản ròng (liên kết Tab 1 & Tab 3) ---------- */
-  function getStockMarketValue() {
-    var total = 0;
-    state.stocks.forEach(function (s) {
-      if (s.price > 0 && s.qty > 0) total += s.price * s.qty;
-    });
-    return total;
+  function hasAnyData() {
+    return Object.keys(state.openingByMonth).length > 0 ||
+           state.transactions.length > 0 ||
+           state.goals.length > 0 ||
+           state.stocks.length > 0;
   }
 
-  /**
-   * Đồng bộ thanh Tổng tài sản ròng ở đầu trang từ 2 nguồn tách biệt:
-   * tiền mặt cuối tháng đang chọn (Tab 1) + tổng giá trị thị trường cổ phiếu (Tab 3).
-   * Tách thành hàm riêng để mọi thao tác ở Tab 1, Tab 3 hoặc Khôi phục JSON gọi lại tức thì.
-   */
+  function loadDemoData() {
+    if (hasAnyData()) {
+      if (!confirm('Bạn đang có dữ liệu thật trên trình duyệt. Ghi đè bằng dữ liệu mẫu (2 tháng thu chi, 2 mục tiêu, 4 mã cổ phiếu)?')) {
+        return;
+      }
+    }
+    var curYm = currentMonthISO();
+    var prevYm = shiftMonth(curYm, -1);
+
+    var demo = {
+      openingByMonth: {},
+      transactions: [
+        { id: newId(), type: 'income',  amount: 8500000, group: null,        note: 'Lương part-time & trợ cấp', date: curYm + '-02' },
+        { id: newId(), type: 'expense', amount: 2600000, group: 'essential', note: 'Tiền phòng trọ & điện nước', date: curYm + '-03' },
+        { id: newId(), type: 'expense', amount: 1450000, group: 'essential', note: 'Ăn uống & đi lại',           date: curYm + '-08' },
+        { id: newId(), type: 'expense', amount: 620000,  group: 'flex',      note: 'Cà phê, xem phim cuối tuần', date: curYm + '-11' },
+        { id: newId(), type: 'expense', amount: 2000000, group: 'saving',    note: 'Chuyển vào quỹ đầu tư',      date: curYm + '-12' },
+        { id: newId(), type: 'income',  amount: 7800000, group: null,        note: 'Thu nhập tháng trước',       date: prevYm + '-05' },
+        { id: newId(), type: 'expense', amount: 3800000, group: 'essential', note: 'Chi phí sinh hoạt cố định',  date: prevYm + '-10' },
+        { id: newId(), type: 'expense', amount: 1100000, group: 'flex',      note: 'Mua sách & giải trí',        date: prevYm + '-16' },
+        { id: newId(), type: 'expense', amount: 1800000, group: 'saving',    note: 'Tích lũy quỹ dự phòng',      date: prevYm + '-20' }
+      ],
+      goals: [
+        { id: newId(), name: 'Quỹ dự phòng 6 tháng', target: 30000000, monthly: 2000000, rate: 6.5 },
+        { id: newId(), name: 'Nâng cấp Laptop làm việc', target: 24000000, monthly: 1500000, rate: 5.5 }
+      ],
+      stocks: [
+        { symbol: 'FPT', avg: 126000, qty: 20,  price: 0, source: '', priceDate: '', priceProvider: '' },
+        { symbol: 'HPG', avg: 27200,  qty: 100, price: 0, source: '', priceDate: '', priceProvider: '' },
+        { symbol: 'VCB', avg: 89500,  qty: 20,  price: 0, source: '', priceDate: '', priceProvider: '' },
+        { symbol: 'MBB', avg: 23800,  qty: 100, price: 0, source: '', priceDate: '', priceProvider: '' }
+      ],
+      split: Object.assign({}, DEFAULT_SPLIT)
+    };
+    demo.openingByMonth[curYm] = 4500000;
+    demo.openingByMonth[prevYm] = 3200000;
+
+    state = sanitizeState(demo);
+    selectedMonth = curYm;
+    editingTxId = null;
+    drafts = {};
+    fetchFailed = {};
+    saveState();
+
+    $('monthPicker').value = selectedMonth;
+    cancelEditTx();
+    syncOpeningInput();
+    fillSplitInputs();
+    renderBudget();
+
+    activeGoalId = state.goals.length ? state.goals[0].id : null;
+    syncGoalFormFromActive();
+    renderGoalChips();
+    renderGoals();
+
+    renderStockTable();
+    renderStockDashboard();
+    renderNetWorth();
+
+    showToast('Đã nạp dữ liệu mẫu! Đang lấy thị giá cổ phiếu thật…', 'ok');
+    fetchStockPrices();
+  }
+
+  /* ---------- 5. Thanh Tổng tài sản ròng (liên kết Tab 1 & Tab 3) ---------- */
+  function getStockSummary() {
+    var totCost = 0, totValue = 0, costPriced = 0, valuePriced = 0;
+    state.stocks.forEach(function (s) {
+      var cost = s.avg * s.qty;
+      totCost += cost;
+      if (s.price > 0 && s.qty > 0) {
+        var val = s.price * s.qty;
+        totValue += val;
+        /* Chỉ tính lãi/lỗ trên mã có đủ giá vốn > 0, số lượng > 0 và thị giá > 0 */
+        if (s.avg > 0) {
+          costPriced += cost;
+          valuePriced += val;
+        }
+      }
+    });
+    var plVal = costPriced > 0 ? (valuePriced - costPriced) : 0;
+    var plPct = costPriced > 0 ? (plVal / costPriced * 100) : null;
+    return {
+      totCost: totCost,
+      totValue: totValue,
+      costPriced: costPriced,
+      valuePriced: valuePriced,
+      plVal: plVal,
+      plPct: plPct
+    };
+  }
+
   function renderNetWorth() {
     var cash = monthTotals(selectedMonth).balance;
-    var stocksVal = getStockMarketValue();
-    $('nwTotal').textContent = money(cash + stocksVal);
+    var st = getStockSummary();
+    $('nwTotal').textContent = money(cash + st.totValue);
     $('nwCashLabel').textContent = 'Tiền mặt (' + formatMonthLabel(selectedMonth) + ')';
     $('nwCash').textContent = money(cash);
-    $('nwStocks').textContent = money(stocksVal);
+    $('nwStocks').textContent = money(st.totValue);
+    renderAssetCard(cash, st);
   }
 
   /* ---------- 6. Tab 1: Ngân sách + Biểu đồ Doughnut + CSV/JSON ---------- */
@@ -690,7 +1272,7 @@ tailwind.config = {
       el.value = d ? fmt.format(parseInt(d, 10)) : '';
     });
     el.addEventListener('keydown', function (e) {
-      var ok = ['Backspace', 'Delete', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      var ok = ['Backspace', 'Delete', 'Tab', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
       if (e.ctrlKey || e.metaKey || ok.indexOf(e.key) > -1) return;
       if (e.key.length === 1 && !/\d/.test(e.key)) e.preventDefault();
     });
@@ -698,20 +1280,23 @@ tailwind.config = {
       e.preventDefault();
       var text = (e.clipboardData || window.clipboardData).getData('text');
       var d = digitsOnly(text);
-      if (d) { el.value = fmt.format(parseInt(d, 10)); }
+      if (d) {
+        el.value = fmt.format(parseInt(d, 10));
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     });
   }
 
-  function showError(msg) { $('formError').textContent = msg || ''; }
+  function showError(msg) { setInlineMessage($('formError'), msg); }
 
   function setType(type) {
     currentType = type;
     document.querySelectorAll('.typeBtn').forEach(function (b) {
       var on = b.dataset.type === type;
-      b.classList.toggle('bg-white', on);
+      b.classList.toggle('bg-card', on);
       b.classList.toggle('shadow-sm', on);
-      b.classList.toggle('text-navy-800', on);
-      b.classList.toggle('text-navy-500', !on);
+      b.classList.toggle('text-main', on);
+      b.classList.toggle('text-muted', !on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $('groupWrap').classList.toggle('hidden', type === 'income');
@@ -722,11 +1307,6 @@ tailwind.config = {
     return isFinite(v) && v > 0 ? v : 0;
   }
 
-  /**
-   * Tổng hợp toàn bộ số liệu tài chính cho đúng MỘT tháng "YYYY-MM".
-   * Gom chung vào 1 hàm duy nhất để thẻ tổng quan, thanh tiến độ, biểu đồ Doughnut,
-   * nút lấy mức tiết kiệm (Tab 2) và thanh Tổng tài sản ròng luôn khớp số tuyệt đối.
-   */
   function monthTotals(ym) {
     var opening = getOpening(ym);
     var income = 0, expense = 0, byGroup = { essential: 0, flex: 0, saving: 0 };
@@ -774,7 +1354,7 @@ tailwind.config = {
     $('txFormTitle').textContent = 'Sửa giao dịch';
     $('txSubmitBtn').textContent = 'Lưu thay đổi';
     $('txCancelEdit').classList.remove('hidden');
-    $('txForm').classList.add('border-navy-500', 'ring-1', 'ring-navy-200');
+    $('txForm').classList.add('ring-2', 'ring-accent/40');
     showError('');
     $('txForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     $('amountInput').focus();
@@ -785,7 +1365,7 @@ tailwind.config = {
     $('txFormTitle').textContent = 'Thêm khoản thu / chi';
     $('txSubmitBtn').textContent = 'Thêm giao dịch';
     $('txCancelEdit').classList.add('hidden');
-    $('txForm').classList.remove('border-navy-500', 'ring-1', 'ring-navy-200');
+    $('txForm').classList.remove('ring-2', 'ring-accent/40');
     $('amountInput').value = '';
     $('noteInput').value = '';
     $('dateInput').value = defaultDateForMonth(selectedMonth);
@@ -793,6 +1373,7 @@ tailwind.config = {
     showError('');
   }
 
+  /* Vẽ biểu đồ Doughnut chi tiêu thực tế Tab 1 */
   function drawExpenseChart(byGroup, totalExpense) {
     var hasExpense = totalExpense > 0;
     $('expenseChartWrap').classList.toggle('hidden', !hasExpense);
@@ -804,9 +1385,10 @@ tailwind.config = {
     }
     if (typeof Chart === 'undefined') return;
 
+    var pal = chartPalette();
     var values = [byGroup.essential, byGroup.flex, byGroup.saving];
     var labels = ['Thiết yếu', 'Linh hoạt', 'Tiết kiệm'];
-    var colors = ['#1b3366', '#3a5a9b', '#059669'];
+    var colors = [pal.accent, pal.ringCash, pal.gain];
 
     if (expenseChart) {
       expenseChart.data.datasets[0].data = values;
@@ -822,7 +1404,7 @@ tailwind.config = {
         datasets: [{
           data: values,
           backgroundColor: colors,
-          borderColor: '#ffffff',
+          borderColor: pal.card,
           borderWidth: 2,
           hoverOffset: 4
         }]
@@ -830,10 +1412,10 @@ tailwind.config = {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '62%',
-        animation: reduce ? false : { duration: 350 },
+        cutout: '64%',
+        animation: reduce ? false : { duration: 320 },
         plugins: {
-          legend: { position: 'bottom' },
+          legend: { position: 'bottom', labels: { color: pal.text, boxWidth: 12, padding: 14 } },
           tooltip: {
             callbacks: {
               label: function (ctx) {
@@ -858,14 +1440,13 @@ tailwind.config = {
     $('expenseChartTitle').textContent = 'Tỷ trọng chi tiêu thực tế (' + mLabel + ')';
     $('historyTitle').textContent = 'Lịch sử giao dịch (' + mLabel + ')';
     $('fillSavingBtn').textContent = 'Lấy mức tiết kiệm tháng ' + mLabel + ' từ Ngân sách';
-    
+
     $('sumBalance').textContent = money(t.balance);
     $('sumIncome').textContent = money(t.income);
     $('sumExpense').textContent = money(t.expense);
     $('sumPool').textContent = money(t.pool);
     $('splitLabel').textContent = state.split.essential + '/' + state.split.flex + '/' + state.split.saving;
 
-    // Nhóm ngân sách
     var wrap = $('groups');
     wrap.textContent = '';
     GROUPS.forEach(function (g) {
@@ -876,30 +1457,30 @@ tailwind.config = {
       var color, status = '';
 
       if (g.id === 'saving') {
-        color = 'bg-emerald-600';
+        color = 'bg-gain';
         status = ratio >= 1 ? 'Đã đạt mục tiêu tiết kiệm' : '';
       } else if (g.id === 'essential') {
-        if (ratio > 1) { color = 'bg-red-600'; status = 'Đã vượt ngân sách thiết yếu ' + money(spent - limit); }
-        else if (ratio >= WARN_AT) { color = 'bg-red-600'; status = 'Sắp vượt: còn ' + money(limit - spent); }
-        else color = 'bg-navy-600';
+        if (ratio > 1) { color = 'bg-loss'; status = 'Đã vượt thiết yếu ' + money(spent - limit); }
+        else if (ratio >= WARN_AT) { color = 'bg-loss'; status = 'Sắp vượt: còn ' + money(limit - spent); }
+        else color = 'bg-accent';
       } else {
-        if (ratio > 1) { color = 'bg-amber-600'; status = 'Đã vượt ' + money(spent - limit); }
-        else color = 'bg-navy-500';
+        if (ratio > 1) { color = 'bg-flat'; status = 'Đã vượt ' + money(spent - limit); }
+        else color = 'bg-indigo-400';
       }
 
       var row = document.createElement('div');
       var head = document.createElement('div');
-      head.className = 'flex items-baseline justify-between gap-2 text-sm';
+      head.className = 'flex items-baseline justify-between gap-2 text-xs sm:text-sm';
       var l = document.createElement('span');
       l.className = 'font-medium';
       l.textContent = g.name + ' (' + state.split[g.id] + '%)';
       var r = document.createElement('span');
-      r.className = 'text-navy-600 text-right tabular-nums';
+      r.className = 'text-muted text-right tabular-nums';
       r.textContent = money(spent) + ' / ' + money(limit);
       head.appendChild(l); head.appendChild(r);
 
       var track = document.createElement('div');
-      track.className = 'mt-2 h-3 rounded-full bg-navy-100 overflow-hidden';
+      track.className = 'mt-1.5 h-2.5 rounded-full bg-subtle overflow-hidden';
       track.setAttribute('role', 'progressbar');
       track.setAttribute('aria-label', g.name);
       track.setAttribute('aria-valuemin', '0');
@@ -911,12 +1492,12 @@ tailwind.config = {
       track.appendChild(fill);
 
       var foot = document.createElement('div');
-      foot.className = 'mt-1 flex justify-between gap-2 text-xs';
+      foot.className = 'mt-1 flex justify-between gap-2 text-[11px]';
       var p = document.createElement('span');
-      p.className = 'text-navy-500 tabular-nums';
+      p.className = 'text-muted tabular-nums';
       p.textContent = pct + '% ' + (g.id === 'saving' ? 'đã tiết kiệm' : 'đã chi');
       var s = document.createElement('span');
-      s.className = ((g.id === 'essential' && ratio >= WARN_AT) ? 'text-red-600 font-medium' : 'text-navy-500') + ' text-right tabular-nums';
+      s.className = ((g.id === 'essential' && ratio >= WARN_AT) ? 'text-loss font-medium' : 'text-muted') + ' text-right tabular-nums';
       s.textContent = status;
       foot.appendChild(p); foot.appendChild(s);
 
@@ -925,15 +1506,13 @@ tailwind.config = {
     });
 
     if (t.pool <= 0) {
-      $('allocHint').textContent = 'Nhập số dư đầu tháng ' + mLabel + ' hoặc một khoản thu để bắt đầu phân bổ. Ngân sách = số dư đầu tháng + tổng thu.';
+      $('allocHint').textContent = 'Nhập số dư đầu tháng ' + mLabel + ' hoặc một khoản thu để bắt đầu phân bổ.';
     } else {
       $('allocHint').textContent = 'Ngân sách tháng ' + mLabel + ' = số dư đầu tháng + tổng thu = ' + money(t.pool) + '.';
     }
 
-    // Biểu đồ tròn chi tiêu thực tế
     drawExpenseChart(t.byGroup, t.expense);
 
-    // Lịch sử giao dịch của tháng đang chọn
     var ul = $('history');
     ul.textContent = '';
     var list = t.list.slice().sort(function (a, b) {
@@ -952,27 +1531,27 @@ tailwind.config = {
       title.className = 'text-sm font-medium truncate';
       title.textContent = tx.note || (tx.type === 'income' ? 'Khoản thu' : 'Khoản chi');
       var meta = document.createElement('p');
-      meta.className = 'text-xs text-navy-500 tabular-nums';
+      meta.className = 'text-[11px] text-muted tabular-nums mt-0.5';
       var d = tx.date.split('-');
-      meta.textContent = d[2] + '/' + d[1] + '/' + d[0] + (tx.type === 'expense' ? ' – ' + GROUP_NAME[tx.group] : ' – Thu nhập');
+      meta.textContent = d[2] + '/' + d[1] + '/' + d[0] + (tx.type === 'expense' ? ' • ' + GROUP_NAME[tx.group] : ' • Thu nhập');
       left.appendChild(title); left.appendChild(meta);
 
       var right = document.createElement('div');
       right.className = 'flex items-center gap-2.5 shrink-0';
       var amt = document.createElement('span');
-      amt.className = 'text-sm font-semibold tabular-nums ' + (tx.type === 'income' ? 'text-emerald-700' : 'text-navy-800');
+      amt.className = 'text-sm font-semibold tabular-nums ' + (tx.type === 'income' ? 'text-gain' : 'text-main');
       amt.textContent = (tx.type === 'income' ? '+' : '−') + money(tx.amount);
 
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'text-xs text-navy-700 hover:underline';
+      editBtn.className = 'text-xs text-accent hover:underline';
       editBtn.textContent = 'Sửa';
       editBtn.setAttribute('aria-label', 'Sửa giao dịch ' + title.textContent);
       editBtn.addEventListener('click', function () { startEditTx(tx); });
 
       var delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'text-xs text-red-600 hover:underline';
+      delBtn.className = 'text-xs text-loss hover:underline';
       delBtn.textContent = 'Xóa';
       delBtn.setAttribute('aria-label', 'Xóa giao dịch ' + title.textContent);
       delBtn.addEventListener('click', function () {
@@ -981,6 +1560,7 @@ tailwind.config = {
         saveState();
         renderBudget();
         renderNetWorth();
+        showToast('Đã xóa giao dịch.', 'info');
       });
 
       right.appendChild(amt);
@@ -995,16 +1575,10 @@ tailwind.config = {
 
   /* ---------- Xuất CSV & Sao lưu / Khôi phục JSON ---------- */
   function setBackupStatus(msg, tone) {
-    var el = $('backupStatus');
-    el.textContent = msg || '';
-    el.className = 'text-xs min-h-[1rem] ' + (tone === 'err' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-700' : 'text-navy-600');
+    var cls = 'text-xs ' + (tone === 'err' ? 'text-loss' : tone === 'ok' ? 'text-gain' : 'text-muted');
+    setInlineMessage($('backupStatus'), msg, cls);
   }
 
-  /**
-   * Thoát chuỗi an toàn cho từng ô CSV.
-   * Chèn tiền tố dấu nháy đơn (') nếu ô bắt đầu bằng ký tự công thức (=, +, -, @, \t, \r)
-   * để chặn lỗi CSV/Formula Injection khi mở bằng Excel, đồng thời bọc ngoặc kép khi có dấu phẩy/xuống dòng.
-   */
   function csvCell(val) {
     var s = String(val == null ? '' : val);
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
@@ -1043,16 +1617,17 @@ tailwind.config = {
         tx.note || ''
       ].map(csvCell).join(','));
     });
-    // Thêm BOM UTF-8 (\uFEFF) để Microsoft Excel nhận diện đúng tiếng Việt có dấu
     var csvContent = '\uFEFF' + rows.join('\r\n');
     downloadFile('ngan-sach-giao-dich-' + todayISO() + '.csv', csvContent, 'text/csv;charset=utf-8;');
     setBackupStatus('Đã xuất ' + sorted.length + ' giao dịch ra file CSV.', 'ok');
+    showToast('Đã xuất ' + sorted.length + ' giao dịch ra CSV.', 'ok');
   }
 
   function exportJsonBackup() {
     var payload = JSON.stringify(state, null, 2);
     downloadFile('sfin-backup-' + todayISO() + '.json', payload, 'application/json;charset=utf-8;');
     setBackupStatus('Đã tải file sao lưu JSON chứa toàn bộ dữ liệu 3 tab.', 'ok');
+    showToast('Đã tải file sao lưu JSON.', 'ok');
   }
 
   function isValidBackupObject(obj) {
@@ -1093,10 +1668,9 @@ tailwind.config = {
         }
         state = nextState;
         editingTxId = null;
-        editing = {};
+        drafts = {};
         fetchFailed = {};
         var saved = saveState();
-        // Cập nhật đồng bộ lại toàn bộ 3 tab và thanh Tổng tài sản
         cancelEditTx();
         syncOpeningInput();
         fillSplitInputs();
@@ -1108,15 +1682,21 @@ tailwind.config = {
         renderGoals();
 
         renderStockTable();
+        renderStockDashboard();
         renderNetWorth();
-        setBackupStatus('Khôi phục thành công ' + summary + '.', 'ok');
+
+        if (saved) {
+          setBackupStatus('Khôi phục thành công ' + summary + '.', 'ok');
+          showToast('Khôi phục thành công ' + summary + '.', 'ok');
+        } else {
+          setBackupStatus('Đã nạp tạm ' + summary + ' nhưng không lưu được vào trình duyệt.', 'err');
+        }
       } catch (err) {
         setBackupStatus('Không đọc được file JSON (tệp bị lỗi định dạng).', 'err');
       }
     };
     reader.onerror = function () {
-    if (saved) setBackupStatus('Khôi phục thành công ' + summary + '.', 'ok');
-        else setBackupStatus('Đã nạp tạm ' + summary + ' nhưng không lưu được vào trình duyệt.', 'err');
+      setBackupStatus('Lỗi khi đọc file từ thiết bị.', 'err');
     };
     reader.readAsText(file, 'UTF-8');
   }
@@ -1139,7 +1719,7 @@ tailwind.config = {
     var ok = res.sum === 100;
     var el = $('splitTotal');
     el.textContent = ok ? 'Tổng: 100%' : 'Tổng: ' + res.sum + '%. Cần đúng 100% để áp dụng.';
-    el.className = 'text-sm ' + (ok ? 'text-emerald-700' : 'text-amber-700');
+    el.className = 'text-xs ' + (ok ? 'text-gain' : 'text-flat');
     $('splitApply').disabled = !ok;
     $('splitApply').classList.toggle('opacity-50', !ok);
     return ok;
@@ -1160,11 +1740,18 @@ tailwind.config = {
       e.preventDefault();
       if (!updateSplitTotal()) return;
       state.split = readSplitInputs().values;
-      saveState(); renderBudget();
+      var saved = saveState();
+      renderBudget();
+      if (saved) showToast('Đã cập nhật tỷ lệ phân bổ.', 'ok');
+      else showToast('Không lưu được vào trình duyệt.', 'err');
     });
     $('splitReset').addEventListener('click', function () {
       state.split = Object.assign({}, DEFAULT_SPLIT);
-      fillSplitInputs(); saveState(); renderBudget();
+      fillSplitInputs();
+      var saved = saveState();
+      renderBudget();
+      if (saved) showToast('Đã đặt lại tỷ lệ 50/30/20.', 'info');
+      else showToast('Không lưu được vào trình duyệt.', 'err');
     });
   }
 
@@ -1204,8 +1791,9 @@ tailwind.config = {
   }
 
   function axisLabel(n) {
-    if (n >= 1e9) return (n / 1e9) + ' tỷ';
-    if (n >= 1e6) return (n / 1e6) + ' tr';
+    if (hideBalances) return '•••';
+    if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + ' tỷ';
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + ' tr';
     return fmt.format(n);
   }
 
@@ -1217,12 +1805,13 @@ tailwind.config = {
 
   function drawGoalChart(p, target) {
     if (typeof Chart === 'undefined') {
-      $('goalError').textContent = 'Không tải được Chart.js. Kiểm tra kết nối mạng rồi tải lại trang.';
+      setInlineMessage($('goalError'), 'Không tải được Chart.js. Kiểm tra kết nối mạng rồi tải lại trang.');
       return;
     }
     $('goalChartWrap').classList.remove('hidden');
     $('goalChartEmpty').classList.add('hidden');
 
+    var pal = chartPalette();
     var targetLine = p.labels.map(function () { return target; });
     if (goalChart) {
       goalChart.data.labels = p.labels;
@@ -1238,23 +1827,23 @@ tailwind.config = {
       data: {
         labels: p.labels,
         datasets: [
-          { label: 'Tổng tài sản', data: p.assets, borderColor: '#1b3366', backgroundColor: 'rgba(27,51,102,.10)', fill: true, tension: 0.25, pointRadius: 3 },
-          { label: 'Tiền gốc đã nộp', data: p.deposits, borderColor: '#7f93bd', tension: 0.25, pointRadius: 0, borderWidth: 2 },
-          { label: 'Mục tiêu', data: targetLine, borderColor: '#047857', borderDash: [6, 6], pointRadius: 0, borderWidth: 2 }
+          { label: 'Tổng tài sản', data: p.assets, borderColor: pal.accent, backgroundColor: isDarkTheme() ? 'rgba(59,130,246,.16)' : 'rgba(37,99,235,.10)', fill: true, tension: 0.25, pointRadius: 3 },
+          { label: 'Tiền gốc đã nộp', data: p.deposits, borderColor: pal.ringCash, tension: 0.25, pointRadius: 0, borderWidth: 2 },
+          { label: 'Mục tiêu', data: targetLine, borderColor: pal.gain, borderDash: [6, 6], pointRadius: 0, borderWidth: 2 }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: reduce ? false : { duration: 400 },
+        animation: reduce ? false : { duration: 350 },
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { position: 'bottom' },
+          legend: { position: 'bottom', labels: { color: pal.text, boxWidth: 12, padding: 14 } },
           tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + money(c.parsed.y); } } }
         },
         scales: {
-          y: { beginAtZero: true, ticks: { callback: axisLabel } },
-          x: { ticks: { maxTicksLimit: 10 } }
+          y: { beginAtZero: true, grid: { color: pal.grid }, ticks: { color: pal.text, callback: axisLabel } },
+          x: { grid: { display: false }, ticks: { color: pal.text, maxTicksLimit: 10 } }
         }
       }
     });
@@ -1267,7 +1856,7 @@ tailwind.config = {
 
     if (!state.goals.length) {
       var emptyNote = document.createElement('p');
-      emptyNote.className = 'text-xs text-navy-500';
+      emptyNote.className = 'text-xs text-muted';
       emptyNote.textContent = 'Chưa có mục tiêu nào được lưu. Điền form bên dưới để tạo mục tiêu đầu tiên.';
       wrap.appendChild(emptyNote);
       return;
@@ -1276,12 +1865,12 @@ tailwind.config = {
     state.goals.forEach(function (g, idx) {
       var isActive = g.id === activeGoalId;
       var chip = document.createElement('div');
-      chip.className = 'inline-flex items-center rounded-full border text-sm transition-colors ' +
-        (isActive ? 'bg-navy-700 border-navy-700 text-white' : 'bg-navy-50 border-navy-200 text-navy-800 hover:bg-navy-100');
+      chip.className = 'inline-flex items-center rounded-full border text-xs transition-colors ' +
+        (isActive ? 'bg-accent border-accent text-white' : 'bg-subtle border-line text-main hover:border-accent');
 
       var selectBtn = document.createElement('button');
       selectBtn.type = 'button';
-      selectBtn.className = 'pl-3.5 pr-2 py-1.5 font-medium max-w-[200px] truncate';
+      selectBtn.className = 'pl-3 pr-2 py-1.5 font-medium max-w-[200px] truncate';
       selectBtn.textContent = g.name || ('Mục tiêu #' + (idx + 1));
       selectBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       selectBtn.addEventListener('click', function () {
@@ -1320,12 +1909,13 @@ tailwind.config = {
     syncGoalFormFromActive();
     renderGoalChips();
     renderGoals();
+    showToast('Đã xóa mục tiêu.', 'info');
   }
 
   function syncGoalFormFromActive() {
     var g = findGoal(activeGoalId);
-    $('goalError').textContent = '';
-    $('goalMonthlyHint').textContent = '';
+    setInlineMessage($('goalError'), '');
+    setInlineMessage($('goalMonthlyHint'), '');
     if (g) {
       $('goalFormTitle').textContent = 'Chỉnh sửa mục tiêu';
       $('goalSubmitBtn').textContent = 'Cập nhật mục tiêu';
@@ -1398,7 +1988,7 @@ tailwind.config = {
 
     $('newGoalBtn').addEventListener('click', function () {
       if (state.goals.length >= MAX_GOALS) {
-        $('goalError').textContent = 'Đã đạt tối đa ' + MAX_GOALS + ' mục tiêu. Hãy xóa bớt trước khi thêm mới.';
+        setInlineMessage($('goalError'), 'Đã đạt tối đa ' + MAX_GOALS + ' mục tiêu. Hãy xóa bớt trước khi thêm mới.');
         return;
       }
       activeGoalId = null;
@@ -1415,14 +2005,11 @@ tailwind.config = {
     $('fillSavingBtn').addEventListener('click', function () {
       var saving = monthTotals(selectedMonth).byGroup.saving;
       var mLabel = formatMonthLabel(selectedMonth);
-      var hint = $('goalMonthlyHint');
       if (saving > 0) {
         $('goalMonthly').value = fmt.format(saving);
-        hint.className = 'text-xs text-emerald-700 mt-1 min-h-[1rem]';
-        hint.textContent = 'Đã điền ' + money(saving) + ' từ nhóm Tiết kiệm tháng ' + mLabel + '.';
+        setInlineMessage($('goalMonthlyHint'), 'Đã điền ' + money(saving) + ' từ nhóm Tiết kiệm tháng ' + mLabel + '.', 'text-xs text-gain mt-1');
       } else {
-        hint.className = 'text-xs text-amber-700 mt-1 min-h-[1rem]';
-        hint.textContent = 'Tháng ' + mLabel + ' hiện chưa có khoản chi nào ở nhóm Tiết kiệm bên Tab Ngân sách.';
+        setInlineMessage($('goalMonthlyHint'), 'Tháng ' + mLabel + ' hiện chưa có khoản chi nào ở nhóm Tiết kiệm bên Tab Ngân sách.', 'text-xs text-flat mt-1');
       }
     });
 
@@ -1431,17 +2018,16 @@ tailwind.config = {
       var target = toNumber($('goalTarget').value);
       var monthly = toNumber($('goalMonthly').value);
       var rate = parseRate($('goalRate').value);
-      var err = $('goalError');
-      if (target <= 0) { err.textContent = 'Nhập số tiền cần đạt lớn hơn 0.'; $('goalTarget').focus(); return; }
-      if (monthly <= 0) { err.textContent = 'Nhập số tiền tiết kiệm mỗi tháng lớn hơn 0.'; $('goalMonthly').focus(); return; }
-      if (isNaN(rate)) { err.textContent = 'Lãi suất phải là số từ 0 đến 100.'; $('goalRate').focus(); return; }
+      if (target <= 0) { setInlineMessage($('goalError'), 'Nhập số tiền cần đạt lớn hơn 0.'); $('goalTarget').focus(); return; }
+      if (monthly <= 0) { setInlineMessage($('goalError'), 'Nhập số tiền tiết kiệm mỗi tháng lớn hơn 0.'); $('goalMonthly').focus(); return; }
+      if (isNaN(rate)) { setInlineMessage($('goalError'), 'Lãi suất phải là số từ 0 đến 100.'); $('goalRate').focus(); return; }
 
       var existing = findGoal(activeGoalId);
       if (!existing && state.goals.length >= MAX_GOALS) {
-        err.textContent = 'Đã đạt tối đa ' + MAX_GOALS + ' mục tiêu. Hãy xóa bớt trước khi thêm mới.';
+        setInlineMessage($('goalError'), 'Đã đạt tối đa ' + MAX_GOALS + ' mục tiêu. Hãy xóa bớt trước khi thêm mới.');
         return;
       }
-      err.textContent = '';
+      setInlineMessage($('goalError'), '');
 
       var name = $('goalName').value.trim().slice(0, 40);
       if (existing) {
@@ -1454,23 +2040,31 @@ tailwind.config = {
         state.goals.push(created);
         activeGoalId = created.id;
       }
-      saveState();
+      var saved = saveState();
       syncGoalFormFromActive();
       renderGoalChips();
       renderGoals();
+      if (saved) showToast(existing ? 'Đã cập nhật mục tiêu.' : 'Đã lưu mục tiêu mới.', 'ok');
+      else showToast('Không lưu được vào trình duyệt.', 'err');
     });
   }
 
-  /* ---------- 8. Tab 3: Danh mục đầu tư (Giữ nguyên logic API & xử lý lỗi Worker) ---------- */
-  var FETCH_TIMEOUT_MS = 20000; // đủ thời gian để Worker tự nhảy qua 3 nguồn dự phòng nếu 1 nguồn chậm
+  /* ---------- 8. Tab 3: Danh mục đầu tư (TCInvest Dark Terminal + Draft Edit) ---------- */
+  var FETCH_TIMEOUT_MS = 20000;
   var AUTO_REFRESH_MS = 5 * 60 * 1000;
-  var CONCURRENCY = 4;          // Số mã gọi API cùng lúc, tránh bị giới hạn request
+  var CONCURRENCY = 4;
   var lastFetchAt = 0;
+  var lastSyncLabel = '';
   var fetching = false;
   var pendingSyms = [];
   var renderPending = false;
-  var editing = {};
   var fetchFailed = {};
+  /* Lưu nháp khi bấm Sửa từng dòng cổ phiếu: Hủy/Escape khôi phục số cũ, Lưu/Enter mới ghi state */
+  var drafts = {};
+  var portfolioChartMode = 'cost_vs_val';
+  var stockSortMode = 'default';
+  var assetDoughnutChart = null;
+  var portfolioChart = null;
 
   function findStock(sym) {
     return state.stocks.find(function (x) { return x.symbol === sym; }) || null;
@@ -1542,21 +2136,28 @@ tailwind.config = {
   }
 
   function setStockStatus(msg, tone) {
-    var el = $('stockStatus');
-    el.textContent = msg;
-    el.className = 'text-sm min-h-[1.25rem] ' + (tone === 'warn' ? 'text-amber-700' : tone === 'ok' ? 'text-emerald-700' : 'text-navy-600');
+    var toneCls = tone === 'warn'
+      ? 'text-xs rounded-lg px-3 py-2 border bg-flat/10 border-flat/30 text-flat'
+      : tone === 'ok'
+        ? 'text-xs rounded-lg px-3 py-2 border bg-gain/10 border-gain/30 text-gain'
+        : 'text-xs rounded-lg px-3 py-2 border bg-subtle border-line text-muted';
+    setInlineMessage($('stockStatus'), msg, toneCls);
   }
 
   async function fetchStockPrices(only) {
     var list = Array.isArray(only) ? only : state.stocks.map(function (x) { return x.symbol; });
-    if (!list.length) { setStockStatus('Danh mục đang trống. Thêm mã cổ phiếu để bắt đầu.', 'info'); return; }
+    if (!list.length) { setStockStatus('', 'info'); return; }
     if (fetching) { pendingSyms = pendingSyms.concat(list); return; }
 
     fetching = true;
     lastFetchAt = Date.now();
     var btn = $('refreshPrices');
-    btn.disabled = true; btn.textContent = 'Đang cập nhật…';
-    setStockStatus('Đang lấy giá thị trường…', 'info');
+    var spinner = $('refreshSpinner');
+    var lbl = $('refreshPricesLabel');
+    btn.disabled = true;
+    spinner.classList.add('spin-icon');
+    lbl.textContent = 'Đang cập nhật…';
+    setStockStatus('Đang lấy giá thị trường cho ' + list.length + ' mã…', 'info');
 
     var ok = 0, failed = [], reasons = {};
     for (var i = 0; i < list.length; i += CONCURRENCY) {
@@ -1583,11 +2184,16 @@ tailwind.config = {
       });
     }
     saveState();
-    renderStockTableSafe();
-    renderNetWorth();
 
     var now = new Date();
     var hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    lastSyncLabel = hhmm + ' hôm nay';
+    $('lastSyncText').textContent = lastSyncLabel;
+
+    renderStockTableSafe();
+    renderStockDashboard();
+    renderNetWorth();
+
     if (failed.length) {
       var why = reasons.SYMBOL_NOT_FOUND ? 'Không tìm thấy mã cổ phiếu.' :
                 reasons.UPSTREAM_TIMEOUT ? 'Các nguồn giá phản hồi quá chậm.' :
@@ -1595,11 +2201,15 @@ tailwind.config = {
                 reasons.TIMEOUT ? 'API phản hồi quá chậm.' :
                 reasons.NETWORK ? 'Không kết nối được (mạng hoặc bị chặn CORS).' :
                 reasons.NO_PRICE ? 'Dữ liệu trả về không có trường giá.' : 'API trả dữ liệu không dùng được.';
-      setStockStatus('Đã cập nhật ' + ok + '/' + list.length + ' mã (lúc ' + hhmm + '). ' + why + ' Mã chưa có giá: ' + failed.join(', ') + '. Hãy nhập giá thị trường vào ô trong bảng.', 'warn');
+      setStockStatus('Đã cập nhật ' + ok + '/' + list.length + ' mã (lúc ' + hhmm + '). ' + why + ' Mã chưa có giá: ' + failed.join(', ') + '. Bạn có thể nhập giá tay trực tiếp trong bảng.', 'warn');
     } else {
-      setStockStatus('Đã cập nhật giá ' + ok + ' mã lúc ' + hhmm + '.', 'ok');
+      setStockStatus('', 'ok');
+      showToast('Đã cập nhật thị giá ' + ok + ' mã lúc ' + hhmm + '.', 'ok');
     }
-    btn.disabled = false; btn.textContent = 'Cập nhật giá';
+
+    btn.disabled = false;
+    spinner.classList.remove('spin-icon');
+    lbl.textContent = 'Cập nhật giá';
     fetching = false;
 
     if (pendingSyms.length) {
@@ -1609,15 +2219,266 @@ tailwind.config = {
     }
   }
 
-  function plClass(v) { return v > 0 ? 'text-emerald-700' : v < 0 ? 'text-red-600' : 'text-navy-800'; }
+  function plColorClass(v) { return v > 0 ? 'text-gain' : v < 0 ? 'text-loss' : 'text-flat'; }
   function pctText(v) { return (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + '%'; }
+
+  /* Card "Tài sản" (Cột trái Bento Grid): Doughnut Tiền mặt vs Cổ phiếu + thông số */
+  function renderAssetCard(cash, st) {
+    var cashPos = Math.max(0, cash);
+    var stockVal = st.totValue;
+    var netWorth = cash + stockVal;
+    var sumPos = cashPos + stockVal;
+
+    var cashPct = sumPos > 0 ? (cashPos / sumPos * 100) : 0;
+    var stockPct = sumPos > 0 ? (stockVal / sumPos * 100) : 0;
+
+    $('assetCenterTotal').textContent = compactMoney(netWorth);
+    var centerPL = $('assetCenterPL');
+    if (st.plPct !== null) {
+      centerPL.textContent = pctText(st.plPct);
+      centerPL.className = 'text-xs font-semibold tabular-nums mt-0.5 ' + plColorClass(st.plPct);
+    } else {
+      centerPL.textContent = '–';
+      centerPL.className = 'text-xs font-semibold tabular-nums mt-0.5 text-muted';
+    }
+
+    $('assetCashPct').textContent = cashPct.toFixed(1).replace('.', ',') + '%';
+    $('assetCashVal').textContent = money(cash);
+    $('assetStockPct').textContent = stockPct.toFixed(1).replace('.', ',') + '%';
+    $('assetStockVal').textContent = money(stockVal);
+
+    var sPLPct = $('assetStockPLPct');
+    if (st.plPct !== null) {
+      sPLPct.textContent = pctText(st.plPct);
+      sPLPct.className = 'font-semibold ' + plColorClass(st.plPct);
+    } else {
+      sPLPct.textContent = '–';
+      sPLPct.className = 'text-muted';
+    }
+
+    if (st.costPriced > 0 && st.costPriced < st.totCost) {
+      $('assetCostLabel').textContent = 'Vốn gốc (đã có giá)';
+      $('assetCostVal').textContent = money(st.costPriced);
+    } else {
+      $('assetCostLabel').textContent = 'Vốn gốc cổ phiếu';
+      $('assetCostVal').textContent = money(st.totCost);
+    }
+
+    var plEl = $('assetPLVal');
+    if (st.costPriced > 0) {
+      plEl.textContent = (st.plVal > 0 ? '+' : st.plVal < 0 ? '−' : '') + money(Math.abs(st.plVal));
+      plEl.className = 'font-semibold tabular-nums ' + plColorClass(st.plVal);
+    } else {
+      plEl.textContent = '–';
+      plEl.className = 'font-semibold tabular-nums text-muted';
+    }
+    $('assetNetWorthVal').textContent = money(netWorth);
+
+    if (typeof Chart === 'undefined' || activeTab !== 'stocks') return;
+
+    var pal = chartPalette();
+    var hasAny = sumPos > 0;
+    var dataArr = hasAny ? [cashPos, stockVal] : [1];
+    var bgArr = hasAny ? [pal.ringCash, pal.ringStock] : [pal.grid];
+    var lblArr = hasAny ? ['Tiền mặt', 'Cổ phiếu'] : ['Chưa có tài sản'];
+
+    if (assetDoughnutChart) {
+      assetDoughnutChart.data.labels = lblArr;
+      assetDoughnutChart.data.datasets[0].data = dataArr;
+      assetDoughnutChart.data.datasets[0].backgroundColor = bgArr;
+      assetDoughnutChart.update();
+      return;
+    }
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    assetDoughnutChart = new Chart($('assetDoughnutChart').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: lblArr,
+        datasets: [{
+          data: dataArr,
+          backgroundColor: bgArr,
+          borderColor: pal.card,
+          borderWidth: hasAny ? 2 : 0,
+          hoverOffset: hasAny ? 4 : 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '74%',
+        animation: reduce ? false : { duration: 320 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            enabled: hasAny,
+            callbacks: {
+              label: function (ctx) {
+                var val = Number(ctx.parsed) || 0;
+                var pct = sumPos > 0 ? (val / sumPos * 100).toFixed(1).replace('.', ',') : '0';
+                return ctx.label + ': ' + money(val) + ' (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /* Card "Phân tích danh mục": 3 chế độ biểu đồ Chart.js dùng dữ liệu thật */
+  function renderPortfolioChart() {
+    var wrap = $('portfolioChartWrap');
+    var emptyEl = $('portfolioChartEmpty');
+    if (typeof Chart === 'undefined') return;
+
+    var pal = chartPalette();
+    var rows = state.stocks.map(function (s) {
+      var cost = s.avg * s.qty;
+      var val = s.price > 0 ? s.price * s.qty : 0;
+      var plPct = (s.price > 0 && s.avg > 0) ? ((s.price - s.avg) / s.avg * 100) : null;
+      return { symbol: s.symbol, cost: cost, val: val, plPct: plPct };
+    });
+
+    var activeRows = [];
+    if (portfolioChartMode === 'cost_vs_val') {
+      activeRows = rows.filter(function (r) { return r.cost > 0 || r.val > 0; });
+    } else if (portfolioChartMode === 'pl_pct') {
+      activeRows = rows.filter(function (r) { return r.plPct !== null; });
+    } else {
+      activeRows = rows.filter(function (r) { return r.val > 0; }).sort(function (a, b) { return b.val - a.val; });
+    }
+
+    var hasData = activeRows.length > 0;
+    wrap.classList.toggle('hidden', !hasData);
+    emptyEl.classList.toggle('hidden', hasData);
+
+    if (!hasData) {
+      if (portfolioChart) { portfolioChart.destroy(); portfolioChart = null; }
+      return;
+    }
+    if (activeTab !== 'stocks') return;
+
+    if (portfolioChart) { portfolioChart.destroy(); portfolioChart = null; }
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ctx = $('portfolioChart').getContext('2d');
+
+    if (portfolioChartMode === 'cost_vs_val') {
+      portfolioChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: activeRows.map(function (r) { return r.symbol; }),
+          datasets: [
+            { label: 'Vốn gốc', data: activeRows.map(function (r) { return r.cost; }), backgroundColor: pal.ringCash, borderRadius: 4, maxBarThickness: 28 },
+            { label: 'Thị giá', data: activeRows.map(function (r) { return r.val; }), backgroundColor: pal.ringStock, borderRadius: 4, maxBarThickness: 28 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduce ? false : { duration: 300 },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: pal.text, boxWidth: 12, padding: 12 } },
+            tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + money(c.parsed.y); } } }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: pal.grid }, ticks: { color: pal.text, callback: axisLabel } },
+            x: { grid: { display: false }, ticks: { color: pal.textMain, font: { weight: '600' } } }
+          }
+        }
+      });
+    } else if (portfolioChartMode === 'pl_pct') {
+      var barColors = activeRows.map(function (r) {
+        return r.plPct > 0 ? pal.gain : r.plPct < 0 ? pal.loss : pal.flat;
+      });
+      portfolioChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: activeRows.map(function (r) { return r.symbol; }),
+          datasets: [{
+            label: '% Lãi/Lỗ',
+            data: activeRows.map(function (r) { return Number(r.plPct.toFixed(2)); }),
+            backgroundColor: barColors,
+            borderRadius: 4,
+            maxBarThickness: 34
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduce ? false : { duration: 300 },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: function (c) { return '% Lãi/Lỗ: ' + pctText(c.parsed.y); } } }
+          },
+          scales: {
+            y: { grid: { color: pal.grid }, ticks: { color: pal.text, callback: function (v) { return v + '%'; } } },
+            x: { grid: { display: false }, ticks: { color: pal.textMain, font: { weight: '600' } } }
+          }
+        }
+      });
+    } else {
+      var totalVal = activeRows.reduce(function (s, r) { return s + r.val; }, 0);
+      portfolioChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: activeRows.map(function (r) { return r.symbol; }),
+          datasets: [{
+            label: 'Tỷ trọng (%)',
+            data: activeRows.map(function (r) { return Number((r.val / totalVal * 100).toFixed(2)); }),
+            backgroundColor: pal.accent,
+            borderRadius: 4,
+            maxBarThickness: 22
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduce ? false : { duration: 300 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function (c) {
+                  var row = activeRows[c.dataIndex];
+                  return c.parsed.x.toFixed(1).replace('.', ',') + '% (' + money(row.val) + ')';
+                }
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, max: 100, grid: { color: pal.grid }, ticks: { color: pal.text, callback: function (v) { return v + '%'; } } },
+            y: { grid: { display: false }, ticks: { color: pal.textMain, font: { weight: '600' } } }
+          }
+        }
+      });
+    }
+  }
+
+  function syncPortfolioTabUI() {
+    document.querySelectorAll('.portfolioTab').forEach(function (btn) {
+      var active = btn.dataset.chartMode === portfolioChartMode;
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.classList.toggle('bg-card', active);
+      btn.classList.toggle('text-main', active);
+      btn.classList.toggle('shadow-sm', active);
+      btn.classList.toggle('text-muted', !active);
+    });
+  }
+
+  function renderStockDashboard() {
+    var cash = monthTotals(selectedMonth).balance;
+    var st = getStockSummary();
+    renderAssetCard(cash, st);
+    renderPortfolioChart();
+  }
 
   function makeNumInput(label, sym, value, placeholder) {
     var inp = document.createElement('input');
     inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off';
     inp.placeholder = placeholder || '';
     inp.setAttribute('aria-label', label + ' ' + sym);
-    inp.className = 'w-full min-w-[96px] rounded-lg border border-navy-200 px-2.5 py-2 focus:border-navy-600 tabular-nums';
+    inp.className = 'w-full min-w-[84px] max-w-[120px] md:ml-auto block rounded-lg border px-2.5 py-1.5 text-right focus:border-accent tabular-nums';
     if (value > 0) inp.value = fmt.format(value);
     bindMoneyInput(inp);
     return inp;
@@ -1626,13 +2487,54 @@ tailwind.config = {
   function makeBtn(text, cls) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = text;
-    b.className = 'rounded-md px-3 py-1.5 text-sm font-medium ' + cls;
+    b.className = 'rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ' + cls;
     return b;
   }
 
-  function buildStockRow(s) {
-    var isEdit = !!editing[s.symbol];
+  function makePriceBadge(s) {
+    var pill = document.createElement('span');
+    var base = 'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium mt-1 border whitespace-nowrap ';
+    if (s.source === 'api') {
+      var parts = ['Tự động'];
+      if (s.priceDate) { var pd = s.priceDate.split('-'); parts.push(pd[2] + '/' + pd[1]); }
+      if (s.priceProvider) parts.push(s.priceProvider.toUpperCase());
+      pill.className = base + 'bg-gain/10 text-gain border-gain/30';
+      pill.textContent = parts.join(' • ');
+    } else if (s.source === 'manual') {
+      pill.className = base + 'bg-accent/10 text-accent border-accent/30';
+      pill.textContent = 'Nhập tay';
+    } else {
+      pill.className = base + 'bg-flat/10 text-flat border-flat/30';
+      pill.textContent = 'Chưa có giá';
+    }
+    return pill;
+  }
+
+  function getSortedStocks() {
+    var list = state.stocks.slice();
+    if (stockSortMode === 'pl_desc') {
+      list.sort(function (a, b) {
+        var pa = (a.price > 0 && a.avg > 0) ? (a.price - a.avg) / a.avg : -Infinity;
+        var pb = (b.price > 0 && b.avg > 0) ? (b.price - b.avg) / b.avg : -Infinity;
+        return pb - pa;
+      });
+    } else if (stockSortMode === 'val_desc') {
+      list.sort(function (a, b) {
+        var va = a.price > 0 ? a.price * a.qty : 0;
+        var vb = b.price > 0 ? b.price * b.qty : 0;
+        return vb - va;
+      });
+    }
+    return list;
+  }
+
+  /* Xây dựng từng dòng cổ phiếu với cơ chế draft edit an toàn (Hủy/Escape khôi phục số cũ) */
+  function buildStockRow(s, totalPortfolioVal) {
+    var draft = drafts[s.symbol] || null;
+    var isEdit = !!draft;
     var tr = document.createElement('tr');
+    tr.className = 'hover:bg-subtle/40 transition-colors';
+
     var cell = function (label, col, cls) {
       var td = document.createElement('td');
       td.className = cls;
@@ -1642,137 +2544,217 @@ tailwind.config = {
       return td;
     };
 
-    var tdSym = cell('', 'sym', 'px-4 py-2 font-semibold');
+    // 1. Mã CP (tô màu xanh/đỏ/vàng theo lãi/lỗ/tham chiếu)
+    var symColor = 'text-main';
+    if (s.price > 0 && s.avg > 0) {
+      symColor = plColorClass(s.price - s.avg);
+    }
+    var tdSym = cell('', 'sym', 'px-4 py-3 font-bold tracking-wide align-middle whitespace-nowrap ' + symColor);
     tdSym.textContent = s.symbol;
 
-    var tdAvg = cell('Giá vốn (₫)', '', 'px-2 py-2 tabular-nums');
-    var tdQty = cell('Số lượng', '', 'px-2 py-2 tabular-nums');
+    // 2. Tỷ trọng (thanh tiến độ mini + % thực tế)
+    var tdWeight = cell('Tỷ trọng', 'weight', 'px-2.5 py-3 align-middle whitespace-nowrap');
+    var rowVal = (s.price > 0 && s.qty > 0) ? s.price * s.qty : 0;
+    var weightPct = totalPortfolioVal > 0 ? (rowVal / totalPortfolioVal * 100) : 0;
+    var wWrap = document.createElement('div');
+    wWrap.className = 'flex items-center gap-2 min-w-[96px]';
+    var wTrack = document.createElement('div');
+    wTrack.className = 'flex-1 h-1.5 rounded-full bg-subtle overflow-hidden max-w-[70px]';
+    var wFill = document.createElement('div');
+    wFill.className = 'bar h-full rounded-full bg-accent';
+    wFill.style.width = Math.min(weightPct, 100).toFixed(1) + '%';
+    wTrack.appendChild(wFill);
+    var wText = document.createElement('span');
+    wText.className = 'text-xs text-muted tabular-nums';
+    wText.textContent = totalPortfolioVal > 0 ? weightPct.toFixed(1).replace('.', ',') + '%' : '–';
+    wWrap.appendChild(wTrack);
+    wWrap.appendChild(wText);
+    tdWeight.appendChild(wWrap);
+
+    // 3. Giá vốn & 4. SL
+    var tdAvg = cell('Giá vốn (₫)', '', 'px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle');
+    var tdQty = cell('Số lượng', '', 'px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle');
     var avgInp = null, qtyInp = null;
     if (isEdit) {
-      avgInp = makeNumInput('Giá vốn', s.symbol, s.avg, '27.500');
-      qtyInp = makeNumInput('Số lượng', s.symbol, s.qty, '100');
-      tdAvg.appendChild(avgInp); tdQty.appendChild(qtyInp);
-      avgInp.addEventListener('input', function () { s.avg = toNumber(avgInp.value); saveState(); });
-      qtyInp.addEventListener('input', function () { s.qty = toNumber(qtyInp.value); saveState(); renderNetWorth(); });
+      avgInp = makeNumInput('Giá vốn', s.symbol, draft.avg, '27.500');
+      qtyInp = makeNumInput('Số lượng', s.symbol, draft.qty, '100');
+      tdAvg.appendChild(avgInp);
+      tdQty.appendChild(qtyInp);
+      avgInp.addEventListener('input', function () { draft.avg = toNumber(avgInp.value); });
+      qtyInp.addEventListener('input', function () { draft.qty = toNumber(qtyInp.value); });
     } else {
-      tdAvg.textContent = s.avg > 0 ? fmt.format(s.avg) : '–';
+      tdAvg.textContent = s.avg > 0 ? numText(s.avg) : '–';
       tdQty.textContent = s.qty > 0 ? fmt.format(s.qty) : '–';
     }
 
-    var tdPrice = cell('Giá hiện tại (₫)', '', 'px-2 py-2 tabular-nums');
+    // 5. Thị giá (mặc định chỉ chữ + pill badge; chỉ mở input khi Sửa hoặc lỗi/chưa có giá)
+    var tdPrice = cell('Thị giá (₫)', '', 'px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle');
     var priceInp = null;
-    if (isEdit || fetchFailed[s.symbol] || s.price <= 0) {
-      priceInp = makeNumInput('Giá thị trường', s.symbol, s.price, 'Nhập giá tay');
-      if (!isEdit) priceInp.classList.replace('border-navy-200', s.price > 0 ? 'border-navy-200' : 'border-amber-500');
+    var needQuickInput = !isEdit && (fetchFailed[s.symbol] || s.price <= 0);
+    if (isEdit || needQuickInput) {
+      priceInp = makeNumInput('Thị giá', s.symbol, isEdit ? draft.price : s.price, 'Nhập giá tay');
+      if (needQuickInput) priceInp.classList.add('border-flat');
       tdPrice.appendChild(priceInp);
-      if (!isEdit) {
+      if (isEdit) {
+        priceInp.addEventListener('input', function () {
+          draft.price = toNumber(priceInp.value);
+          draft.priceDirty = true;
+        });
+      } else {
         priceInp.addEventListener('change', function () {
-          s.price = toNumber(priceInp.value);
-          s.source = s.price > 0 ? 'manual' : '';
+          var np = toNumber(priceInp.value);
+          s.price = np;
+          s.source = np > 0 ? 'manual' : '';
           s.priceDate = '';
           s.priceProvider = '';
-          if (s.price > 0) delete fetchFailed[s.symbol];
-          saveState(); renderStockTable(); renderNetWorth();
+          if (np > 0) delete fetchFailed[s.symbol];
+          saveState();
+          renderStockTable();
+          renderStockDashboard();
+          renderNetWorth();
+          if (np > 0) showToast('Đã lưu thị giá ' + s.symbol + '.', 'ok');
         });
       }
     } else {
-      var priceText = document.createElement('span');
+      var priceText = document.createElement('div');
       priceText.className = 'font-medium tabular-nums';
-      priceText.textContent = fmt.format(s.price);
+      priceText.textContent = numText(s.price);
       tdPrice.appendChild(priceText);
     }
+    var badgeWrap = document.createElement('div');
+    badgeWrap.className = 'md:flex md:justify-end';
+    badgeWrap.appendChild(makePriceBadge(s));
+    tdPrice.appendChild(badgeWrap);
 
-    var badge = document.createElement('span');
-    badge.className = 'block text-xs text-navy-500 mt-0.5';
-    var parts = [];
-    if (s.source === 'api') {
-      parts.push('Tự động');
-      if (s.priceDate) { var pd = s.priceDate.split('-'); parts.push(pd[2] + '/' + pd[1]); }
-      if (s.priceProvider) parts.push(s.priceProvider.toUpperCase());
-    } else if (s.source === 'manual') {
-      parts.push('Nhập tay');
-    } else {
-      parts.push('Chưa có giá');
-    }
-    badge.textContent = parts.join(' • ');
-    tdPrice.appendChild(badge);
-
-    var tdPL = cell('% Lãi/Lỗ', '', 'px-2 py-2 tabular-nums');
+    // 6. % Lãi/Lỗ + số tiền lãi/lỗ bên dưới
+    var tdPL = cell('% Lãi/Lỗ', '', 'px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle');
     if (s.price > 0 && s.avg > 0) {
       var pct = (s.price - s.avg) / s.avg * 100;
-      tdPL.className = 'px-2 py-2 tabular-nums ' + plClass(pct);
-      var a = document.createElement('div'); a.className = 'font-semibold'; a.textContent = pctText(pct);
-      tdPL.appendChild(a);
+      tdPL.className = 'px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle ' + plColorClass(pct);
+      var pctDiv = document.createElement('div');
+      pctDiv.className = 'font-semibold';
+      pctDiv.textContent = pctText(pct);
+      tdPL.appendChild(pctDiv);
       if (s.qty > 0) {
         var amt = (s.price - s.avg) * s.qty;
-        var b = document.createElement('div'); b.className = 'text-xs';
-        b.textContent = (amt > 0 ? '+' : amt < 0 ? '−' : '') + money(Math.abs(amt));
-        tdPL.appendChild(b);
+        var amtDiv = document.createElement('div');
+        amtDiv.className = 'text-[11px] opacity-90';
+        amtDiv.textContent = (amt > 0 ? '+' : amt < 0 ? '−' : '') + money(Math.abs(amt));
+        tdPL.appendChild(amtDiv);
       }
     } else {
-      tdPL.className = 'px-2 py-2 text-navy-500 tabular-nums';
+      tdPL.className = 'px-2.5 py-3 text-right text-muted tabular-nums whitespace-nowrap align-middle';
       tdPL.textContent = '–';
     }
 
-    var tdAct = cell('', 'act', 'px-4 py-2');
-    var wrap = document.createElement('div'); wrap.className = 'flex gap-2';
-    var del = makeBtn('Xóa', 'border border-red-200 text-red-600 hover:bg-red-50');
-    del.setAttribute('aria-label', 'Xóa ' + s.symbol);
-    del.addEventListener('click', function () {
-      if (!confirm('Xóa ' + s.symbol + ' khỏi danh mục?')) return;
-      state.stocks = state.stocks.filter(function (x) { return x.symbol !== s.symbol; });
-      delete editing[s.symbol]; delete fetchFailed[s.symbol];
-      saveState(); renderStockTable(); renderNetWorth();
-    });
+    // 7. Hành động
+    var tdAct = cell('', 'act', 'px-4 py-3 text-right align-middle whitespace-nowrap');
+    var actWrap = document.createElement('div');
+    actWrap.className = 'flex items-center md:justify-end gap-1.5';
+
     if (isEdit) {
-      var save = makeBtn('Lưu', 'bg-navy-700 hover:bg-navy-800 text-white');
-      save.addEventListener('click', function () {
-        if (priceInp) {
-          var np = toNumber(priceInp.value);
-          if (np !== s.price) { s.price = np; s.source = np > 0 ? 'manual' : ''; s.priceDate = ''; s.priceProvider = ''; }
-          if (np > 0) delete fetchFailed[s.symbol];
+      var commitEdit = function () {
+        var nextAvg = avgInp ? toNumber(avgInp.value) : draft.avg;
+        var nextQty = qtyInp ? toNumber(qtyInp.value) : draft.qty;
+        var nextPrice = priceInp ? toNumber(priceInp.value) : draft.price;
+        s.avg = nextAvg;
+        s.qty = nextQty;
+        /* Chỉ ghi đè thị giá khi người dùng thực sự sửa ô Thị giá, tránh xóa giá API vừa tải về */
+        if (draft.priceDirty && nextPrice !== s.price) {
+          s.price = nextPrice;
+          s.source = nextPrice > 0 ? 'manual' : '';
+          s.priceDate = '';
+          s.priceProvider = '';
+          if (nextPrice > 0) delete fetchFailed[s.symbol];
         }
-        delete editing[s.symbol];
-        saveState(); renderStockTable(); renderNetWorth();
-      });
+        delete drafts[s.symbol];
+        saveState();
+        renderStockTable();
+        renderStockDashboard();
+        renderNetWorth();
+        showToast('Đã lưu thay đổi mã ' + s.symbol + '.', 'ok');
+      };
+
+      var cancelEdit = function () {
+        delete drafts[s.symbol];
+        renderStockTable();
+      };
+
+      var saveBtn = makeBtn('Lưu', 'btn-primary');
+      saveBtn.addEventListener('click', commitEdit);
+
+      var cancelBtn = makeBtn('Hủy', 'btn-ghost');
+      cancelBtn.addEventListener('click', cancelEdit);
+
       [avgInp, qtyInp, priceInp].forEach(function (inp) {
-        if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save.click(); });
+        if (!inp) return;
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); commitEdit(); }
+          else if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+        });
       });
-      wrap.appendChild(save);
+
+      actWrap.appendChild(saveBtn);
+      actWrap.appendChild(cancelBtn);
     } else {
-      var edit = makeBtn('Sửa', 'border border-navy-200 text-navy-700 hover:bg-navy-50');
-      edit.setAttribute('aria-label', 'Sửa ' + s.symbol);
-      edit.addEventListener('click', function () { editing[s.symbol] = true; renderStockTable(); });
-      wrap.appendChild(edit);
+      var editBtn = makeBtn('Sửa', 'btn-ghost');
+      editBtn.setAttribute('aria-label', 'Sửa ' + s.symbol);
+      editBtn.addEventListener('click', function () {
+        drafts[s.symbol] = { avg: s.avg, qty: s.qty, price: s.price, priceDirty: false };
+        renderStockTable();
+      });
+      var delBtn = makeBtn('Xóa', 'border border-loss/35 text-loss hover:bg-loss/10');
+      delBtn.setAttribute('aria-label', 'Xóa ' + s.symbol);
+      delBtn.addEventListener('click', function () {
+        if (!confirm('Xóa ' + s.symbol + ' khỏi danh mục?')) return;
+        state.stocks = state.stocks.filter(function (x) { return x.symbol !== s.symbol; });
+        delete drafts[s.symbol];
+        delete fetchFailed[s.symbol];
+        saveState();
+        renderStockTable();
+        renderStockDashboard();
+        renderNetWorth();
+        showToast('Đã xóa mã ' + s.symbol + '.', 'info');
+      });
+      actWrap.appendChild(editBtn);
+      actWrap.appendChild(delBtn);
     }
-    wrap.appendChild(del);
-    tdAct.appendChild(wrap);
+
+    tdAct.appendChild(actWrap);
     return tr;
   }
 
   function renderStockTable() {
+    renderPending = false;
     var body = $('stockBody');
     body.textContent = '';
-    $('stockEmpty').classList.toggle('hidden', state.stocks.length > 0);
-    $('stockTableWrap').classList.toggle('hidden', state.stocks.length === 0);
+    var count = state.stocks.length;
+    $('stockCountBadge').textContent = count + ' mã';
+    $('stockEmpty').classList.toggle('hidden', count > 0);
+    $('stockTableWrap').classList.toggle('hidden', count === 0);
 
-    var totCost = 0, totValue = 0, costPriced = 0;
-    state.stocks.forEach(function (s) {
-      body.appendChild(buildStockRow(s));
-      var cost = s.avg * s.qty;
-      totCost += cost;
-      if (s.price > 0) { totValue += s.price * s.qty; costPriced += cost; }
+    var st = getStockSummary();
+    var sorted = getSortedStocks();
+    sorted.forEach(function (s) {
+      body.appendChild(buildStockRow(s, st.totValue));
     });
 
-    $('totCost').textContent = totCost > 0 ? money(totCost) : '–';
-    $('totValue').textContent = totValue > 0 ? money(totValue) : '–';
+    $('totWeight').textContent = st.totValue > 0 ? '100%' : '–';
+    $('totCost').textContent = st.totCost > 0 ? money(st.totCost) : '–';
+    $('totValue').textContent = st.totValue > 0 ? money(st.totValue) : '–';
     var box = $('totPL');
-    if (costPriced > 0) {
-      var tp = (totValue - costPriced) / costPriced * 100;
-      box.className = 'px-2 py-3 tabular-nums ' + plClass(tp);
-      box.textContent = pctText(tp);
+    box.textContent = '';
+    if (st.plPct !== null) {
+      box.className = 'px-2.5 py-3 text-right tabular-nums whitespace-nowrap align-middle ' + plColorClass(st.plPct);
+      var d1 = document.createElement('div');
+      d1.textContent = pctText(st.plPct);
+      var d2 = document.createElement('div');
+      d2.className = 'text-[11px] opacity-90';
+      d2.textContent = (st.plVal > 0 ? '+' : st.plVal < 0 ? '−' : '') + money(Math.abs(st.plVal));
+      box.appendChild(d1);
+      box.appendChild(d2);
     } else {
-      box.className = 'px-2 py-3 text-navy-500 tabular-nums';
+      box.className = 'px-2.5 py-3 text-right text-muted tabular-nums whitespace-nowrap align-middle';
       box.textContent = '–';
     }
   }
@@ -1784,22 +2766,28 @@ tailwind.config = {
   }
 
   function addSymbol(raw) {
-    var err = $('stockAddError');
     var sym = normalizeSymbol(raw);
-    if (!sym) { err.textContent = 'Mã chỉ gồm chữ và số (2-10 ký tự), ví dụ FPT, HPG.'; return; }
-    if (findStock(sym)) { err.textContent = sym + ' đã có trong danh mục.'; return; }
-    if (state.stocks.length >= MAX_SYMBOLS) { err.textContent = 'Danh mục tối đa ' + MAX_SYMBOLS + ' mã. Hãy xóa bớt trước khi thêm.'; return; }
-    err.textContent = '';
+    if (!sym) { setInlineMessage($('stockAddError'), 'Mã chỉ gồm chữ và số (2-10 ký tự), ví dụ FPT, HPG.'); return; }
+    if (findStock(sym)) { setInlineMessage($('stockAddError'), sym + ' đã có trong danh mục.'); return; }
+    if (state.stocks.length >= MAX_SYMBOLS) { setInlineMessage($('stockAddError'), 'Danh mục tối đa ' + MAX_SYMBOLS + ' mã. Hãy xóa bớt trước khi thêm.'); return; }
+    setInlineMessage($('stockAddError'), '');
     state.stocks.push({ symbol: sym, avg: 0, qty: 0, price: 0, source: '', priceDate: '', priceProvider: '' });
-    editing[sym] = true;
+    drafts[sym] = { avg: 0, qty: 0, price: 0, priceDirty: false };
     saveState();
     $('symbolInput').value = '';
     renderStockTable();
+    renderStockDashboard();
     renderNetWorth();
+    showToast('Đã thêm mã ' + sym + '. Đang lấy thị giá…', 'info');
     fetchStockPrices([sym]);
   }
 
   function onStocksShown() {
+    requestAnimationFrame(function () {
+      renderStockDashboard();
+      if (assetDoughnutChart) assetDoughnutChart.resize();
+      if (portfolioChart) portfolioChart.resize();
+    });
     if (state.stocks.length && Date.now() - lastFetchAt > AUTO_REFRESH_MS) fetchStockPrices();
   }
 
@@ -1812,8 +2800,22 @@ tailwind.config = {
       this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
     });
     $('refreshPrices').addEventListener('click', function () { fetchStockPrices(); });
+    $('stockSort').addEventListener('change', function () {
+      stockSortMode = this.value;
+      renderStockTable();
+    });
+    document.querySelectorAll('.portfolioTab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        portfolioChartMode = btn.dataset.chartMode;
+        syncPortfolioTabUI();
+        renderPortfolioChart();
+      });
+    });
+    syncPortfolioTabUI();
+
     $('stockBody').addEventListener('focusout', function () {
       setTimeout(function () {
+        if (Object.keys(drafts).length) return;
         var a = document.activeElement;
         if (a && a.tagName === 'INPUT' && $('stockBody').contains(a)) return;
         if (renderPending) { renderPending = false; renderStockTable(); }
@@ -1825,6 +2827,19 @@ tailwind.config = {
   /* ---------- 9. Khởi tạo ---------- */
   function init() {
     buildNav();
+    syncThemeUI();
+    syncMaskUI();
+
+    document.querySelectorAll('[data-action="toggle-theme"]').forEach(function (btn) {
+      btn.addEventListener('click', toggleTheme);
+    });
+    document.querySelectorAll('[data-action="toggle-mask"]').forEach(function (btn) {
+      btn.addEventListener('click', toggleMask);
+    });
+    document.querySelectorAll('[data-action="demo"]').forEach(function (btn) {
+      btn.addEventListener('click', loadDemoData);
+    });
+
     showTab('budget');
     initGoals();
     initStocks();
@@ -1833,7 +2848,6 @@ tailwind.config = {
     bindMoneyInput($('openingInput'));
     bindMoneyInput($('amountInput'));
 
-    // Khởi tạo bộ lọc tháng mặc định = tháng hiện tại
     $('monthPicker').value = selectedMonth;
     $('dateInput').value = todayISO();
     syncOpeningInput();
@@ -1855,9 +2869,15 @@ tailwind.config = {
       var val = toNumber($('openingInput').value);
       if (val > 0) state.openingByMonth[selectedMonth] = val;
       else delete state.openingByMonth[selectedMonth];
-      if (saveState()) showError('');
+      var saved = saveState();
+      if (saved) showError('');
       renderBudget();
       renderNetWorth();
+      if (saved) {
+        showToast('Đã lưu số dư đầu tháng ' + formatMonthLabel(selectedMonth) + '.', 'ok');
+      } else {
+        showToast('Không lưu được vào trình duyệt (hết dung lượng hoặc chế độ riêng tư).', 'err');
+      }
     });
 
     $('txCancelEdit').addEventListener('click', cancelEditTx);
@@ -1872,6 +2892,7 @@ tailwind.config = {
       var txMonth = date.slice(0, 7);
       var groupVal = currentType === 'expense' ? $('groupSelect').value : null;
       var noteVal = $('noteInput').value.trim().slice(0, 80);
+      var wasEditing = !!editingTxId;
 
       if (editingTxId) {
         var targetTx = state.transactions.find(function (x) { return x.id === editingTxId; });
@@ -1908,9 +2929,12 @@ tailwind.config = {
         $('amountInput').focus();
       }
 
-      if (saveState()) showError('');
+      var saved = saveState();
+      if (saved) showError('');
       renderBudget();
       renderNetWorth();
+      if (saved) showToast(wasEditing ? 'Đã cập nhật giao dịch.' : 'Đã thêm giao dịch mới.', 'ok');
+      else showToast('Không lưu được vào trình duyệt.', 'err');
     });
 
     $('clearAll').addEventListener('click', function () {
@@ -1921,6 +2945,7 @@ tailwind.config = {
       saveState();
       renderBudget();
       renderNetWorth();
+      showToast('Đã xóa giao dịch tháng ' + mLabel + '.', 'info');
     });
 
     $('exportCsvBtn').addEventListener('click', exportCsv);
