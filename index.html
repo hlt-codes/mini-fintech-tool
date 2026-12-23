@@ -361,6 +361,15 @@ tailwind.config = {
                 <option value="saving">Tiết kiệm (quỹ dự phòng, đầu tư)</option>
               </select>
             </div>
+            <div id="incomeGroupWrap" class="hidden">
+              <label for="incomeSourceSelect" class="block text-xs text-muted mb-1.5">Nguồn thu</label>
+              <select id="incomeSourceSelect" class="w-full rounded-lg border px-3 py-2 focus:border-accent">
+                <option value="salary">Lương / Part-time</option>
+                <option value="allowance">Trợ cấp</option>
+                <option value="invest_bonus">Đầu tư / Thưởng</option>
+                <option value="other">Khác</option>
+              </select>
+            </div>
             <div>
               <label for="noteInput" class="block text-xs text-muted mb-1.5">Ghi chú</label>
               <input id="noteInput" type="text" maxlength="80" placeholder="Ví dụ: Cơm trưa"
@@ -393,7 +402,7 @@ tailwind.config = {
           </div>
         </div>
 
-        <!-- Cột phải: phân bổ + biểu đồ chi tiêu + lịch sử -->
+        <!-- Cột phải: phân bổ + biểu đồ tròn chi tiêu / thu nhập + lịch sử -->
         <div class="lg:col-span-3 space-y-5">
           <div class="card rounded-xl p-5">
             <h2 class="font-semibold text-sm">Phân bổ <span id="splitLabel" class="tabular-nums text-accent">50/30/20</span></h2>
@@ -426,9 +435,17 @@ tailwind.config = {
             </details>
           </div>
 
-          <!-- Biểu đồ tròn Doughnut tỷ trọng chi tiêu thực tế -->
+          <!-- Biểu đồ tròn Doughnut Chi tiêu / Thu nhập có nút gạt -->
           <div class="card rounded-xl p-5">
-            <h2 id="expenseChartTitle" class="font-semibold text-sm mb-3">Tỷ trọng chi tiêu thực tế</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 id="expenseChartTitle" class="font-semibold text-sm">Tỷ trọng chi tiêu thực tế</h2>
+              <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-subtle border border-line" role="tablist" aria-label="Chế độ biểu đồ thu chi">
+                <button type="button" data-budget-chart="expense" role="tab" aria-selected="true"
+                  class="budgetChartTab rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap">Chi tiêu</button>
+                <button type="button" data-budget-chart="income" role="tab" aria-selected="false"
+                  class="budgetChartTab rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap">Thu nhập</button>
+              </div>
+            </div>
             <div id="expenseChartWrap" class="hidden relative h-64">
               <canvas id="expenseChart" role="img" aria-label="Biểu đồ tròn tỷ trọng chi tiêu thực tế giữa 3 nhóm"></canvas>
             </div>
@@ -733,7 +750,7 @@ tailwind.config = {
   'use strict';
 
   /* BẢN ĐỒ MÃ NGUỒN
-1. Cấu hình API giá cổ phiếu         6. Tab 1: Ngân sách + CSV/JSON + Doughnut
+1. Cấu hình API giá cổ phiếu         6. Tab 1: Ngân sách + CSV/JSON + Doughnut Chi/Thu
 2. Hằng số, Theme, Mask & Toast      7. Tab 2: Nhiều mục tiêu & lãi kép
 3. Chuẩn hóa & lưu trữ (Migration)   8. Tab 3: Danh mục đầu tư + Bento Charts + Draft Edit
 4. Điều hướng tab & Dữ liệu mẫu      9. Khởi tạo (init)
@@ -762,6 +779,18 @@ tailwind.config = {
   ];
   var DEFAULT_SPLIT = { essential: 50, flex: 30, saving: 20 };
   var GROUP_NAME = { essential: 'Thiết yếu', flex: 'Linh hoạt', saving: 'Tiết kiệm' };
+  var INCOME_GROUPS = [
+    { id: 'salary',       name: 'Lương / Part-time' },
+    { id: 'allowance',    name: 'Trợ cấp' },
+    { id: 'invest_bonus', name: 'Đầu tư / Thưởng' },
+    { id: 'other',        name: 'Khác' }
+  ];
+  var INCOME_GROUP_NAME = {
+    salary: 'Lương / Part-time',
+    allowance: 'Trợ cấp',
+    invest_bonus: 'Đầu tư / Thưởng',
+    other: 'Khác'
+  };
   var MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -881,7 +910,7 @@ tailwind.config = {
 
   /* Hủy và vẽ lại toàn bộ Chart.js khi đổi Sáng/Tối để cập nhật màu chữ & lưới */
   function destroyAndRedrawAllCharts() {
-    if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+    if (expenseChart) { expenseChart.destroy(); expenseChart = null; expenseChartBuiltMode = null; }
     if (goalChart) { goalChart.destroy(); goalChart = null; }
     if (assetDoughnutChart) { assetDoughnutChart.destroy(); assetDoughnutChart = null; }
     if (portfolioChart) { portfolioChart.destroy(); portfolioChart = null; }
@@ -979,7 +1008,7 @@ tailwind.config = {
       if (legacyOpening > 0) clean.openingByMonth[currentMonthISO()] = legacyOpening;
     }
 
-    // 2) Giao dịch thu/chi
+    // 2) Giao dịch thu/chi (tương thích ngược: khoản thu cũ không có nguồn thu mặc định là 'other')
     if (Array.isArray(data.transactions)) {
       var seenTx = {};
       data.transactions.forEach(function (t) {
@@ -988,6 +1017,14 @@ tailwind.config = {
         var amt = Number(t.amount);
         if (!isFinite(amt) || amt <= 0) return;
         if (t.type === 'expense' && !GROUP_NAME[t.group]) return;
+        var txGroup;
+        if (t.type === 'expense') {
+          txGroup = t.group;
+        } else {
+          txGroup = (typeof t.group === 'string' && INCOME_GROUP_NAME[t.group]) ? t.group
+                  : (typeof t.source === 'string' && INCOME_GROUP_NAME[t.source]) ? t.source
+                  : 'other';
+        }
         var id = String(t.id || '').trim() || newId();
         if (seenTx[id]) id = newId();
         seenTx[id] = true;
@@ -995,7 +1032,7 @@ tailwind.config = {
           id: id,
           type: t.type,
           amount: Math.min(amt, MAX_AMOUNT),
-          group: t.type === 'expense' ? t.group : null,
+          group: txGroup,
           note: String(t.note || '').slice(0, 80),
           date: DATE_RE.test(t.date) ? t.date : todayISO()
         });
@@ -1174,15 +1211,18 @@ tailwind.config = {
     var demo = {
       openingByMonth: {},
       transactions: [
-        { id: newId(), type: 'income',  amount: 8500000, group: null,        note: 'Lương part-time & trợ cấp', date: curYm + '-02' },
-        { id: newId(), type: 'expense', amount: 2600000, group: 'essential', note: 'Tiền phòng trọ & điện nước', date: curYm + '-03' },
-        { id: newId(), type: 'expense', amount: 1450000, group: 'essential', note: 'Ăn uống & đi lại',           date: curYm + '-08' },
-        { id: newId(), type: 'expense', amount: 620000,  group: 'flex',      note: 'Cà phê, xem phim cuối tuần', date: curYm + '-11' },
-        { id: newId(), type: 'expense', amount: 2000000, group: 'saving',    note: 'Chuyển vào quỹ đầu tư',      date: curYm + '-12' },
-        { id: newId(), type: 'income',  amount: 7800000, group: null,        note: 'Thu nhập tháng trước',       date: prevYm + '-05' },
-        { id: newId(), type: 'expense', amount: 3800000, group: 'essential', note: 'Chi phí sinh hoạt cố định',  date: prevYm + '-10' },
-        { id: newId(), type: 'expense', amount: 1100000, group: 'flex',      note: 'Mua sách & giải trí',        date: prevYm + '-16' },
-        { id: newId(), type: 'expense', amount: 1800000, group: 'saving',    note: 'Tích lũy quỹ dự phòng',      date: prevYm + '-20' }
+        { id: newId(), type: 'income',  amount: 5000000, group: 'salary',       note: 'Lương part-time',            date: curYm + '-02' },
+        { id: newId(), type: 'income',  amount: 2500000, group: 'allowance',    note: 'Trợ cấp hàng tháng',         date: curYm + '-02' },
+        { id: newId(), type: 'income',  amount: 1000000, group: 'invest_bonus', note: 'Thưởng & cổ tức',            date: curYm + '-06' },
+        { id: newId(), type: 'expense', amount: 2600000, group: 'essential',    note: 'Tiền phòng trọ & điện nước', date: curYm + '-03' },
+        { id: newId(), type: 'expense', amount: 1450000, group: 'essential',    note: 'Ăn uống & đi lại',           date: curYm + '-08' },
+        { id: newId(), type: 'expense', amount: 620000,  group: 'flex',         note: 'Cà phê, xem phim cuối tuần', date: curYm + '-11' },
+        { id: newId(), type: 'expense', amount: 2000000, group: 'saving',       note: 'Chuyển vào quỹ đầu tư',      date: curYm + '-12' },
+        { id: newId(), type: 'income',  amount: 4800000, group: 'salary',       note: 'Lương part-time tháng trước', date: prevYm + '-05' },
+        { id: newId(), type: 'income',  amount: 3000000, group: 'allowance',    note: 'Trợ cấp tháng trước',        date: prevYm + '-05' },
+        { id: newId(), type: 'expense', amount: 3800000, group: 'essential',    note: 'Chi phí sinh hoạt cố định',  date: prevYm + '-10' },
+        { id: newId(), type: 'expense', amount: 1100000, group: 'flex',         note: 'Mua sách & giải trí',        date: prevYm + '-16' },
+        { id: newId(), type: 'expense', amount: 1800000, group: 'saving',       note: 'Tích lũy quỹ dự phòng',      date: prevYm + '-20' }
       ],
       goals: [
         { id: newId(), name: 'Quỹ dự phòng 6 tháng', target: 30000000, monthly: 2000000, rate: 6.5 },
@@ -1263,8 +1303,10 @@ tailwind.config = {
     renderAssetCard(cash, st);
   }
 
-  /* ---------- 6. Tab 1: Ngân sách + Biểu đồ Doughnut + CSV/JSON ---------- */
+  /* ---------- 6. Tab 1: Ngân sách + Biểu đồ Doughnut Chi/Thu + CSV/JSON ---------- */
   var expenseChart = null;
+  var expenseChartBuiltMode = null;
+  var budgetChartMode = 'expense';
 
   function bindMoneyInput(el) {
     el.addEventListener('input', function () {
@@ -1300,6 +1342,18 @@ tailwind.config = {
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $('groupWrap').classList.toggle('hidden', type === 'income');
+    $('incomeGroupWrap').classList.toggle('hidden', type !== 'income');
+  }
+
+  function syncBudgetChartTabUI() {
+    document.querySelectorAll('.budgetChartTab').forEach(function (btn) {
+      var active = btn.dataset.budgetChart === budgetChartMode;
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.classList.toggle('bg-card', active);
+      btn.classList.toggle('text-main', active);
+      btn.classList.toggle('shadow-sm', active);
+      btn.classList.toggle('text-muted', !active);
+    });
   }
 
   function getOpening(ym) {
@@ -1309,19 +1363,28 @@ tailwind.config = {
 
   function monthTotals(ym) {
     var opening = getOpening(ym);
-    var income = 0, expense = 0, byGroup = { essential: 0, flex: 0, saving: 0 };
+    var income = 0, expense = 0;
+    var byGroup = { essential: 0, flex: 0, saving: 0 };
+    var byIncomeGroup = { salary: 0, allowance: 0, invest_bonus: 0, other: 0 };
     var list = [];
     state.transactions.forEach(function (t) {
       if (t.date.slice(0, 7) !== ym) return;
       list.push(t);
-      if (t.type === 'income') income += t.amount;
-      else { expense += t.amount; byGroup[t.group] += t.amount; }
+      if (t.type === 'income') {
+        income += t.amount;
+        var ig = INCOME_GROUP_NAME[t.group] ? t.group : 'other';
+        byIncomeGroup[ig] += t.amount;
+      } else {
+        expense += t.amount;
+        byGroup[t.group] += t.amount;
+      }
     });
     return {
       opening: opening,
       income: income,
       expense: expense,
       byGroup: byGroup,
+      byIncomeGroup: byIncomeGroup,
       balance: opening + income - expense,
       pool: opening + income,
       list: list
@@ -1348,7 +1411,11 @@ tailwind.config = {
     editingTxId = tx.id;
     setType(tx.type);
     $('amountInput').value = fmt.format(tx.amount);
-    if (tx.type === 'expense' && tx.group) $('groupSelect').value = tx.group;
+    if (tx.type === 'expense' && tx.group && GROUP_NAME[tx.group]) {
+      $('groupSelect').value = tx.group;
+    } else if (tx.type === 'income') {
+      $('incomeSourceSelect').value = INCOME_GROUP_NAME[tx.group] ? tx.group : 'other';
+    }
     $('noteInput').value = tx.note || '';
     $('dateInput').value = tx.date;
     $('txFormTitle').textContent = 'Sửa giao dịch';
@@ -1368,33 +1435,66 @@ tailwind.config = {
     $('txForm').classList.remove('ring-2', 'ring-accent/40');
     $('amountInput').value = '';
     $('noteInput').value = '';
+    $('incomeSourceSelect').value = 'salary';
     $('dateInput').value = defaultDateForMonth(selectedMonth);
     setType('expense');
     showError('');
   }
 
-  /* Vẽ biểu đồ Doughnut chi tiêu thực tế Tab 1 */
-  function drawExpenseChart(byGroup, totalExpense) {
-    var hasExpense = totalExpense > 0;
-    $('expenseChartWrap').classList.toggle('hidden', !hasExpense);
-    $('expenseChartEmpty').classList.toggle('hidden', hasExpense);
+  /* Vẽ biểu đồ Doughnut Chi tiêu thực tế hoặc Cơ cấu nguồn thu Tab 1 */
+  function drawExpenseChart(byGroup, totalExpense, byIncomeGroup, totalIncome) {
+    var isIncome = budgetChartMode === 'income';
+    var total = isIncome ? totalIncome : totalExpense;
+    var hasData = total > 0;
+    $('expenseChartWrap').classList.toggle('hidden', !hasData);
+    $('expenseChartEmpty').classList.toggle('hidden', hasData);
+    $('expenseChartEmpty').textContent = isIncome
+      ? 'Tháng này chưa có khoản thu để hiển thị biểu đồ.'
+      : 'Tháng này chưa có khoản chi để hiển thị biểu đồ.';
+    $('expenseChart').setAttribute('aria-label', isIncome
+      ? 'Biểu đồ tròn cơ cấu thu nhập theo nguồn thu'
+      : 'Biểu đồ tròn tỷ trọng chi tiêu thực tế giữa 3 nhóm');
 
-    if (!hasExpense) {
-      if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+    if (!hasData) {
+      if (expenseChart) { expenseChart.destroy(); expenseChart = null; expenseChartBuiltMode = null; }
       return;
     }
     if (typeof Chart === 'undefined') return;
 
     var pal = chartPalette();
-    var values = [byGroup.essential, byGroup.flex, byGroup.saving];
-    var labels = ['Thiết yếu', 'Linh hoạt', 'Tiết kiệm'];
-    var colors = [pal.accent, pal.ringCash, pal.gain];
+    var values, labels, colors;
+    if (isIncome) {
+      var incColors = {
+        salary: pal.gain,
+        allowance: pal.accent,
+        invest_bonus: pal.ringStock,
+        other: pal.flat
+      };
+      values = []; labels = []; colors = [];
+      INCOME_GROUPS.forEach(function (g) {
+        var v = (byIncomeGroup && byIncomeGroup[g.id]) || 0;
+        if (v > 0) {
+          values.push(v);
+          labels.push(g.name);
+          colors.push(incColors[g.id]);
+        }
+      });
+    } else {
+      values = [byGroup.essential, byGroup.flex, byGroup.saving];
+      labels = ['Thiết yếu', 'Linh hoạt', 'Tiết kiệm'];
+      colors = [pal.accent, pal.ringCash, pal.gain];
+    }
 
-    if (expenseChart) {
+    if (expenseChart && expenseChartBuiltMode === budgetChartMode) {
+      expenseChart.data.labels = labels;
       expenseChart.data.datasets[0].data = values;
+      expenseChart.data.datasets[0].backgroundColor = colors;
       expenseChart.update();
       return;
     }
+
+    if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
+    expenseChartBuiltMode = budgetChartMode;
 
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     expenseChart = new Chart($('expenseChart').getContext('2d'), {
@@ -1437,7 +1537,7 @@ tailwind.config = {
 
     $('sumBalanceLabel').textContent = 'Số dư tháng ' + mLabel;
     $('openingTitle').textContent = 'Số dư đầu tháng ' + mLabel;
-    $('expenseChartTitle').textContent = 'Tỷ trọng chi tiêu thực tế (' + mLabel + ')';
+    $('expenseChartTitle').textContent = (budgetChartMode === 'income' ? 'Cơ cấu nguồn thu (' : 'Tỷ trọng chi tiêu thực tế (') + mLabel + ')';
     $('historyTitle').textContent = 'Lịch sử giao dịch (' + mLabel + ')';
     $('fillSavingBtn').textContent = 'Lấy mức tiết kiệm tháng ' + mLabel + ' từ Ngân sách';
 
@@ -1511,7 +1611,7 @@ tailwind.config = {
       $('allocHint').textContent = 'Ngân sách tháng ' + mLabel + ' = số dư đầu tháng + tổng thu = ' + money(t.pool) + '.';
     }
 
-    drawExpenseChart(t.byGroup, t.expense);
+    drawExpenseChart(t.byGroup, t.expense, t.byIncomeGroup, t.income);
 
     var ul = $('history');
     ul.textContent = '';
@@ -1533,7 +1633,9 @@ tailwind.config = {
       var meta = document.createElement('p');
       meta.className = 'text-[11px] text-muted tabular-nums mt-0.5';
       var d = tx.date.split('-');
-      meta.textContent = d[2] + '/' + d[1] + '/' + d[0] + (tx.type === 'expense' ? ' • ' + GROUP_NAME[tx.group] : ' • Thu nhập');
+      meta.textContent = d[2] + '/' + d[1] + '/' + d[0] + (tx.type === 'expense'
+        ? ' • ' + GROUP_NAME[tx.group]
+        : ' • Thu: ' + (INCOME_GROUP_NAME[tx.group] || 'Khác'));
       left.appendChild(title); left.appendChild(meta);
 
       var right = document.createElement('div');
@@ -1612,7 +1714,7 @@ tailwind.config = {
         tx.date,
         tx.date.slice(0, 7),
         tx.type === 'income' ? 'Thu' : 'Chi',
-        tx.type === 'expense' ? (GROUP_NAME[tx.group] || '') : 'Thu nhập',
+        tx.type === 'expense' ? (GROUP_NAME[tx.group] || '') : (INCOME_GROUP_NAME[tx.group] || 'Khác'),
         tx.amount,
         tx.note || ''
       ].map(csvCell).join(','));
@@ -2864,6 +2966,16 @@ tailwind.config = {
     });
     setType('expense');
 
+    document.querySelectorAll('.budgetChartTab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (budgetChartMode === btn.dataset.budgetChart) return;
+        budgetChartMode = btn.dataset.budgetChart;
+        syncBudgetChartTabUI();
+        renderBudget();
+      });
+    });
+    syncBudgetChartTabUI();
+
     $('openingForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var val = toNumber($('openingInput').value);
@@ -2890,7 +3002,9 @@ tailwind.config = {
       if (!DATE_RE.test(date)) { showError('Chọn ngày hợp lệ.'); return; }
 
       var txMonth = date.slice(0, 7);
-      var groupVal = currentType === 'expense' ? $('groupSelect').value : null;
+      var groupVal = currentType === 'expense' ? $('groupSelect').value : $('incomeSourceSelect').value;
+      if (currentType === 'expense' && !GROUP_NAME[groupVal]) groupVal = 'essential';
+      if (currentType === 'income' && !INCOME_GROUP_NAME[groupVal]) groupVal = 'other';
       var noteVal = $('noteInput').value.trim().slice(0, 80);
       var wasEditing = !!editingTxId;
 
